@@ -78,6 +78,17 @@ Delivery is **lazy and on-demand** — no scheduler dependency:
 First-time players get a Post Office gift immediately, and their first send triggers one
 extra same-day delivery so the full loop is experienced in a single session.
 
+Two flow-balance mechanisms keep the queue healthy at both extremes (capped at two
+deliveries per player per day, tracked in `deliveries:{userId}:{date}`):
+
+- **Stale mail** (`core/stale.ts`): global-queue gifts older than 48 h are opened by
+  the Post Office itself — labeled reaction, wall entry, push notification — so every
+  sender's loop closes even when no doormat claimed their gift. Runs in bulk from the
+  daily job and as a one-item trickle on `/state` calls. Pen-pal queues are exempt.
+- **Surplus draining**: when the global queue is deeper than a threshold, players who
+  finished today's loop (opened + reacted + sent) get a second parcel on their next
+  visit.
+
 ## Daily cycle
 
 - Material rotation is computed as `rotationFor(dateKey)` — a pure function seeded by

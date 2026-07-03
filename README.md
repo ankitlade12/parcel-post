@@ -60,6 +60,7 @@ flowchart LR
 | **Pen pals** | "Send one back" turns an exchange into a chain; 3+ deep earns the pen-pal badge for both. |
 | **Gratitude Wall** | A public feed of opened gifts — doodles, reactions, thank-you snippets. Receiver shares, sender consented at craft time. |
 | **Push notifications** | Opt-in, one kind only: *"your parcel was opened — they loved it."* Deep-links back to the post. |
+| **A queue that never lies** | If nobody claims your gift within 48 h, the Post Office opens it itself and leaves a labeled reaction — every sender's loop closes, no fake humans. When the queue runs deep, players who finished today's loop get a second parcel. |
 | **Safety by design** | Notes pass a link/contact/profanity filter on both client and server; every parcel has one-tap report; two strikes shadow-route a sender's gifts to review; the doodle canvas is deliberately tiny and fixed-palette. |
 
 ## Development

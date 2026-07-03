@@ -60,9 +60,25 @@ fixing, all in the plan's mechanics or assumptions rather than the concept:
    another entry point into the game.
 
 Smaller refinements: the sender's username is revealed only *after* opening (gift tag
-moment — mystery first, accountability after); your snoovatar appears at your door
-(free personalization from client context); every gift is date-stamped with the day's
+moment — mystery first, accountability after); every gift is date-stamped with the day's
 materials ("crafted from Thursday's pinecones"), making each one a small time capsule.
+
+Second-pass fixes (July 3, after a network-dynamics review):
+
+6. **The Post Office opens stale mail.** At small scale a sent gift can wait days for
+   a doormat, silently breaking the sender's half of the loop. Any global-queue gift
+   older than 48 h is opened *by the Post Office itself* — a warm, clearly-labeled
+   reaction ("the night shift admired this one over cocoa"), wall entry, and push
+   notification. Every sender is guaranteed a reaction; no fake humans, ever.
+7. **Surplus draining.** Players receive 1/day but may send 3/day, so a healthy game
+   grows its queue without bound. When the queue runs deep, players who finished
+   today's loop (opened, reacted, sent) receive a second parcel — capped at two
+   deliveries a day so scarcity still means something.
+8. **Day numbers are per-street.** "Day 1" is the day Parcel arrived on the subreddit
+   (install), not a global epoch — a new community shouldn't wake up on "Day 17".
+9. **New accounts send classic parcels.** Accounts younger than 24 h can't attach
+   doodles or notes (wrapping choices only) — the cheapest strong lever against
+   throwaway-account abuse, per the original plan's anti-abuse section.
 
 ## Systems
 
