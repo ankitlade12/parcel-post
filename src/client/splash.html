@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, width=device-width, height=device-height, user-scalable=0"
+    />
+    <link rel="stylesheet" type="text/css" href="splash.css" />
+    <title>Parcel</title>
+  </head>
+  <body>
+    <main class="porch" id="porch">
+      <div class="porch-sky">
+        <span class="tw tw1"></span><span class="tw tw2"></span><span class="tw tw3"></span>
+      </div>
+      <div class="porch-floor"></div>
+
+      <div class="parcel-spot">
+        <div class="parcel" id="parcel" aria-hidden="true">
+          <div class="parcel-lid"></div>
+          <div class="parcel-body"></div>
+          <div class="parcel-ribbon-v"></div>
+          <div class="parcel-ribbon-h"></div>
+          <div class="parcel-bow">
+            <span class="bow-left"></span><span class="bow-knot"></span><span class="bow-right"></span>
+          </div>
+          <div class="parcel-tag">for you</div>
+        </div>
+        <div class="doormat">
+          <span class="doormat-text">WELCOME</span>
+        </div>
+        <div class="parcel-shadow"></div>
+      </div>
+
+      <div class="porch-copy">
+        <h1 class="headline">A stranger sent you this.</h1>
+        <p class="subline" id="subline">Crafted somewhere on Reddit. Left on your doormat.</p>
+        <button class="open-btn" id="open-btn">Open it&ensp;🎁</button>
+      </div>
+    </main>
+    <script type="module" src="splash.ts" defer></script>
+  </body>
+</html>

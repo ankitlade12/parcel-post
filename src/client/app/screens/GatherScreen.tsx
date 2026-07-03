@@ -1,0 +1,106 @@
+/** The Phaser minigame host. Phaser lives in a lazy chunk that only loads here, so
+ * the doormat and unwrap stay instant. Skipping is honest: base materials, no
+ * trinket — playing is always strictly better. */
+
+import { useEffect, useRef, useState } from 'react';
+import { MATERIAL_BY_ID } from '../../../shared/catalog';
+import type { GatherHaul } from '../../../shared/types';
+import { client } from '../api';
+
+type Props = {
+  materialIds: string[];
+  canSkip: boolean;
+  onDone: (haul: GatherHaul) => void;
+  onError: (message: string) => void;
+};
+
+export type GatherResult = { caught: Record<string, number>; score: number };
+
+export function GatherScreen({ materialIds, canSkip, onDone, onError }: Props) {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [phase, setPhase] = useState<'loading' | 'playing' | 'reporting'>('loading');
+  const [hintGone, setHintGone] = useState(false);
+  const submitted = useRef(false);
+
+  const submit = async (result: GatherResult, skipped: boolean) => {
+    if (submitted.current) return;
+    submitted.current = true;
+    setPhase('reporting');
+    try {
+      const { haul } = await client.gather({
+        caught: result.caught,
+        skipped,
+        score: result.score,
+      });
+      onDone(haul);
+    } catch (error) {
+      submitted.current = false;
+      onError(error instanceof Error ? error.message : 'The basket tipped over — try again.');
+      setPhase('playing');
+    }
+  };
+
+  useEffect(() => {
+    let disposed = false;
+    let dispose: (() => void) | undefined;
+
+    void (async () => {
+      const { mountGatherGame } = await import('../phaser/gather');
+      if (disposed || !stageRef.current) return;
+      dispose = mountGatherGame(stageRef.current, materialIds, (result) => {
+        void submit(result, false);
+      });
+      setPhase('playing');
+      setTimeout(() => setHintGone(true), 3200);
+    })();
+
+    return () => {
+      disposed = true;
+      dispose?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const chips = materialIds.map((id) => MATERIAL_BY_ID.get(id)).filter(Boolean);
+
+  return (
+    <div className="gather-wrap">
+      <div className="gather-head">
+        <div>
+          <h1 className="h-display h-lg">Gather today’s materials</h1>
+          <div className="chip-row" style={{ marginTop: 6 }}>
+            {chips.map((m) => (
+              <span key={m!.id} className="mat-chip">
+                {m!.emoji} {m!.name}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div ref={stageRef} className="gather-stage">
+        {phase === 'loading' && (
+          <div className="center-stage">
+            <div className="spinner" />
+            <p className="t-soft">Walking to the meadow…</p>
+          </div>
+        )}
+        {phase === 'playing' && !hintGone && (
+          <p className="gather-overlay-hint">Tap the falling materials! ⬇️</p>
+        )}
+      </div>
+
+      {canSkip && phase === 'playing' && (
+        <div style={{ padding: '0 16px 14px' }}>
+          <button
+            type="button"
+            className="btn btn-quiet btn-block"
+            onClick={() => void submit({ caught: {}, score: 0 }, true)}
+          >
+            Skip today (base materials, no trinket)
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

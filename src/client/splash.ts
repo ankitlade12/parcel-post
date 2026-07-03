@@ -1,0 +1,28 @@
+import { context, requestExpandedMode } from '@devvit/web/client';
+import { MATERIAL_BY_ID } from '../shared/catalog';
+
+const openBtn = document.getElementById('open-btn') as HTMLButtonElement;
+const subline = document.getElementById('subline') as HTMLParagraphElement;
+
+openBtn.addEventListener('click', (e) => {
+  void requestExpandedMode(e, 'game');
+});
+
+// Date flavor from postData — no fetch, the splash must render instantly.
+function init(): void {
+  const data = context.postData as
+    | { kind?: string; dayNumber?: number; materials?: string[] }
+    | undefined;
+  if (!data?.materials?.length) return;
+  const emoji = data.materials
+    .map((id) => MATERIAL_BY_ID.get(id)?.emoji)
+    .filter(Boolean)
+    .join(' ');
+  if (data.kind === 'daily' && data.dayNumber) {
+    subline.textContent = `Day ${data.dayNumber} on the street · today the meadow drops ${emoji}`;
+  } else if (emoji) {
+    subline.textContent = `Crafted somewhere on Reddit · today's materials ${emoji}`;
+  }
+}
+
+init();
