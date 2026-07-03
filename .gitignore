@@ -15,3 +15,6 @@ Thumbs.db
 # editor state
 .idea
 *.log
+
+# local tooling state
+.claude
