@@ -106,7 +106,7 @@ export function GatherScreen({ materialIds, canSkip, festival, onDone, onError }
           </div>
         )}
         {phase === 'playing' && !hintGone && (
-          <p className="gather-overlay-hint">Tap the falling materials! ⬇️</p>
+          <p className="gather-overlay-hint">Tap the falling materials</p>
         )}
         {phase === 'playing' && (
           <button

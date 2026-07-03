@@ -247,7 +247,7 @@ export function CraftScreen({ state, replyToGiftId, replyToName, onSent, onBack,
             disabled={sending}
             onClick={() => void send()}
           >
-            {sending ? 'Wrapping…' : replyToName ? `Send to u/${replyToName} 💌` : 'Send into the void 🌙'}
+            {sending ? 'Wrapping…' : replyToName ? `Send to u/${replyToName}` : 'Send into the void'}
           </button>
         </div>
         <p className="t-faint t-center" style={{ paddingBottom: 12 }}>

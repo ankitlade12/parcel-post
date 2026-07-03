@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.1 — 2026-07-03
+
+Rubric-audit pass against the organizers' "what we're NOT looking for" guidance.
+
+- **Achievement flair**: streak-tier unlocks and the pen-pal badge now become
+  subreddit user flair ("🔥 Gilded set · 💌 Pen Pal") — progression visible in every
+  comment thread, using the one listed subreddit feature (flair) Parcel hadn't touched
+- **De-slop pass**: removed decorative emoji from action buttons and hints (kept only
+  content-bearing ones — reactions, trinkets, materials, celebration banners)
+
 ## 0.3.0 — 2026-07-03
 
 Community pass — collective mechanics aimed at the rubric's "collective joy".

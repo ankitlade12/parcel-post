@@ -35,6 +35,7 @@ import type {
 } from '../../shared/types';
 import { keys } from './../core/keys';
 import { dayNumberFor } from '../core/day';
+import { updateAchievementFlair } from '../core/flair';
 import {
   loadGift,
   newGiftId,
@@ -199,8 +200,12 @@ api.post('/open', async (c) => {
     }
     // pen-pal badge: 3 gifts deep in one chain marks both participants
     if (gift.chainLen >= 2) {
+      const becamePenpal = !s.user.penpalBadge;
       await updateUser(s.userId, { penpalBadge: '1' });
       if (gift.senderId) await updateUser(gift.senderId, { penpalBadge: '1' });
+      if (becamePenpal) {
+        await updateAchievementFlair(s.username, toProfile(s.user).tier, true);
+      }
     }
   }
   const giftDayNumber = await dayNumberFor(gift.day, s.today);
@@ -442,9 +447,19 @@ api.post('/send', async (c) => {
     sentCount: s.user.sentCount + 1,
     ...(firstEverSend ? { bonusPending: '1' } : {}),
   });
+  const becamePenpal = chainLen >= 2 && !s.user.penpalBadge;
   if (chainLen >= 2) {
     await updateUser(s.userId, { penpalBadge: '1' });
     if (directToUserId) await updateUser(directToUserId, { penpalBadge: '1' });
+  }
+
+  // achievements become subreddit flair (best-effort, only when something changed)
+  if (advanced.newUnlocks.length > 0 || becamePenpal) {
+    await updateAchievementFlair(
+      s.username,
+      advanced.tier,
+      s.user.penpalBadge || becamePenpal
+    );
   }
 
   const response: SendResponse = {

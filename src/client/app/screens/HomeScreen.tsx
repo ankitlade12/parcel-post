@@ -246,7 +246,7 @@ export function HomeScreen({ state, onCraft, onReported, onError }: Props) {
               >
                 {hasSentToday
                   ? `Send another (${state.sendsRemaining} left today)`
-                  : '🎁 Craft a parcel for a stranger'}
+                  : 'Craft a parcel for a stranger'}
               </button>
               {gift.canReply && !gift.fromPostOffice && (
                 <div style={{ marginTop: 10 }}>
@@ -255,7 +255,7 @@ export function HomeScreen({ state, onCraft, onReported, onError }: Props) {
                     className="btn btn-rose btn-block"
                     onClick={() => onCraft({ giftId: gift.id, name: gift.senderName })}
                   >
-                    💌 Send one back to u/{gift.senderName}
+                    Send one back to u/{gift.senderName}
                   </button>
                 </div>
               )}
