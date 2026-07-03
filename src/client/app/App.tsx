@@ -218,6 +218,7 @@ export function App() {
               parcel={state.doormat.parcel}
               bonus={state.bonusParcelWaiting}
               festival={state.street.festivalToday}
+              recap={state.recap}
               onOpened={onOpened}
               onError={say}
             />

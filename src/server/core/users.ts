@@ -95,6 +95,25 @@ export async function isShadowThrottled(senderId: string): Promise<boolean> {
   return num(strikes) >= 2;
 }
 
+const RECAP_AWAY_MS = 8 * 60 * 60 * 1000;
+
+/** "While you were away…" — returns street activity since the last visit when the
+ * player has been gone long enough for it to feel like news, and stamps this visit. */
+export async function visitRecap(
+  userId: string,
+  now: number,
+  streetTotal: number
+): Promise<{ parcelsSince: number } | null> {
+  const key = keys.user(userId);
+  const [lastAtRaw, seenRaw] = await redis.hMGet(key, ['lastVisitAt', 'lastVisitSeen']);
+  await redis.hSet(key, { lastVisitAt: String(now), lastVisitSeen: String(streetTotal) });
+  const lastAt = lastAtRaw ? parseInt(lastAtRaw, 10) || 0 : 0;
+  if (lastAt === 0 || now - lastAt < RECAP_AWAY_MS) return null;
+  const seen = seenRaw ? parseInt(seenRaw, 10) || 0 : 0;
+  const parcelsSince = Math.max(0, streetTotal - seen);
+  return parcelsSince > 0 ? { parcelsSince } : null;
+}
+
 /** Reddit account age in ms, fetched once per user and cached in their record.
  * Returns Infinity when the platform won't say (fail open — the report system is
  * the backstop, and blocking real users on an API hiccup is worse). */

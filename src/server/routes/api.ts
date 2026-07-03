@@ -57,7 +57,14 @@ import { notifyReaction, setNotificationOptIn } from '../core/notify';
 import { commentGiftOpened } from '../core/posts';
 import { sweepStaleMail } from '../core/stale';
 import { getStreetInfo, isFestival, maybeScheduleFestival } from '../core/street';
-import { accountAgeMs, loadUser, toProfile, updateUser, type UserRecord } from '../core/users';
+import {
+  accountAgeMs,
+  loadUser,
+  toProfile,
+  updateUser,
+  visitRecap,
+  type UserRecord,
+} from '../core/users';
 import { addWallEntry, listWall, removeWallEntriesForGift } from '../core/wall';
 
 export const api = new Hono();
@@ -149,6 +156,7 @@ api.get('/state', async (c) => {
     dayNumberFor(gift.day, today),
     getStreetInfo(today),
   ]);
+  const recap = await visitRecap(userId, now, street.totalSent);
 
   const response: StateResponse = {
     today: {
@@ -159,8 +167,9 @@ api.get('/state', async (c) => {
     },
     street,
     profile: toProfile(user),
+    recap,
     doormat: {
-      parcel: toWrappedParcel(gift),
+      parcel: toWrappedParcel(gift, giftDayNumber),
       opened: doormat.opened,
       ...(doormat.opened ? { gift: toOpenedGift(gift, userId, giftDayNumber) } : {}),
       ...(doormat.reactedWith ? { reactedWith: doormat.reactedWith } : {}),

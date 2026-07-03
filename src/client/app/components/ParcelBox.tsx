@@ -15,9 +15,22 @@ type Props = {
   trinketId?: string | undefined;
   size?: number;
   phase?: UnwrapPhase;
+  /** Day number for the circular postmark; postage renders only when set. */
+  postmarkDay?: number | undefined;
+  /** Address-tag text under the postage (e.g. "for you"). */
+  tag?: string | undefined;
 };
 
-export function ParcelBox({ box, wrap, ribbon, trinketId, size = 120, phase = 0 }: Props) {
+export function ParcelBox({
+  box,
+  wrap,
+  ribbon,
+  trinketId,
+  size = 120,
+  phase = 0,
+  postmarkDay,
+  tag,
+}: Props) {
   const boxDef = BOX_BY_ID.get(box);
   const wrapDef = WRAP_BY_ID.get(wrap);
   const ribbonDef = RIBBON_BY_ID.get(ribbon);
@@ -44,6 +57,19 @@ export function ParcelBox({ box, wrap, ribbon, trinketId, size = 120, phase = 0 
         <span className="bk" />
         <span className="br" />
       </div>
+      {postmarkDay !== undefined && phase === 0 && (
+        <>
+          <div className="pbox-stamp" aria-hidden="true">
+            <span>♥</span>
+          </div>
+          <div className="pbox-postmark" aria-hidden="true">
+            PARCEL
+            <br />
+            DAY {postmarkDay}
+          </div>
+        </>
+      )}
+      {tag && phase === 0 && <div className="pbox-tag">{tag}</div>}
       {trinket && phase === 0 && <div className="pbox-charm">{trinket.emoji}</div>}
     </div>
   );

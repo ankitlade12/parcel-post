@@ -120,13 +120,15 @@ export async function globalQueueDepth(): Promise<number> {
   return await redis.zCard(keys.queueGlobal);
 }
 
-export function toWrappedParcel(gift: GiftRecord): WrappedParcel {
+export function toWrappedParcel(gift: GiftRecord, postmarkDay: number): WrappedParcel {
   return {
     giftId: gift.id,
     box: gift.box,
     wrap: gift.wrap,
     ribbon: gift.ribbon,
     fromPostOffice: gift.senderId === '',
+    rattles: gift.trinketId !== '',
+    postmarkDay,
   };
 }
 

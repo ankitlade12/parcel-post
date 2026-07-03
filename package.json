@@ -1,7 +1,7 @@
 {
   "private": true,
   "name": "parcel-post",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Parcel — a daily gift exchange between strangers, played inside a Reddit post.",
   "license": "MIT",
   "type": "module",

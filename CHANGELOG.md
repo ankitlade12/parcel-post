@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.0 — 2026-07-03
+
+Realism pass — parcels behave like real mail, the street feels lived-in.
+
+- **Shake the parcel**: press-and-hold before unwrapping — it visibly shakes, and if a
+  trinket is inside you hear it rattle ("something rattles inside…"); release to unwrap
+- **Postage details**: every doormat parcel wears a dashed stamp, a circular
+  "PARCEL · DAY N" postmark, and a handwritten address tag; craft previews are
+  addressed "for a stranger" / "for u/name"
+- **Unwrap sound**: soft synthesized paper rustles through the bow → ribbon → lid
+  sequence and a two-note chime under the confetti (no audio assets, quiet, lazy)
+- **Paper grain**: subtle procedural noise texture over the whole app
+- **Warm timestamps**: gifts are "postmarked yesterday" not dated ISO strings; wall
+  entries say how long ago they happened
+- **While you were away**: returning after 8+ hours greets you with how many parcels
+  crossed the street since your last visit
+
 ## 0.3.1 — 2026-07-03
 
 Rubric-audit pass against the organizers' "what we're NOT looking for" guidance.

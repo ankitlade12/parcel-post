@@ -105,6 +105,7 @@ export function CraftScreen({ state, replyToGiftId, replyToName, onSent, onBack,
             ribbon={ribbon}
             trinketId={trinket && attachTrinket ? trinket.id : undefined}
             size={150}
+            tag={replyToName ? `for u/${replyToName}` : 'for a stranger'}
           />
         </div>
 

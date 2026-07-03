@@ -7,6 +7,7 @@ import {
   REACTIONS,
   TRINKET_BY_ID,
 } from '../../../shared/catalog';
+import { agoPhrase } from '../../../shared/dates';
 import { checkNote } from '../../../shared/filter';
 import type { StateResponse } from '../../../shared/types';
 import { ApiClientError, client } from '../api';
@@ -110,6 +111,12 @@ export function HomeScreen({ state, onCraft, onReported, onError }: Props) {
           )}
         </div>
       )}
+      {state.recap && state.recap.parcelsSince > 0 && (
+        <p className="t-faint" style={{ margin: '-6px 2px 12px' }}>
+          While you were away, {state.recap.parcelsSince}{' '}
+          {state.recap.parcelsSince === 1 ? 'parcel' : 'parcels'} crossed the street.
+        </p>
+      )}
       {/* ---- the opened gift ---- */}
       <section className="card card-tilt-l">
         <div className="gift-reveal">
@@ -138,8 +145,8 @@ export function HomeScreen({ state, onCraft, onReported, onError }: Props) {
             </div>
           )}
           <p className="capsule-stamp">
-            crafted on day {gift.dayNumber} · a {materials.map((m) => m!.emoji).join(' ')} kind of
-            day
+            postmarked {agoPhrase(gift.createdAt, Date.now())} · day {gift.dayNumber} · a{' '}
+            {materials.map((m) => m!.emoji).join(' ')} kind of day
           </p>
         </div>
       </section>

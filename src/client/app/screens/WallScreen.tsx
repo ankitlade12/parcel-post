@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { REACTION_BY_ID } from '../../../shared/catalog';
+import { agoPhrase } from '../../../shared/dates';
 import { nextMilestoneAfter } from '../../../shared/milestones';
 import type { WallResponse } from '../../../shared/types';
 import { POST_OFFICE_NAME } from '../../../shared/types';
@@ -88,6 +89,8 @@ export function WallScreen({ onError }: { onError: (message: string) => void }) 
                 {showName(entry.receiverName)}
                 <br />
                 thanked {showName(entry.senderName)}
+                <br />
+                <span className="t-faint">{agoPhrase(entry.at, Date.now())}</span>
               </p>
             </div>
           ))}

@@ -38,13 +38,18 @@ export type OpenedGift = GiftContents & {
   canReply: boolean;
 };
 
-/** The wrapped parcel on the doormat — contents hidden until opened. */
+/** The wrapped parcel on the doormat — contents hidden until opened, but a parcel
+ * has physical presence: you can shake it. */
 export type WrappedParcel = {
   giftId: string;
   box: string;
   wrap: string;
   ribbon: string;
   fromPostOffice: boolean;
+  /** Something small and solid is inside (a trinket) — it rattles when shaken. */
+  rattles: boolean;
+  /** Day number stamped on the postmark. */
+  postmarkDay: number;
 };
 
 export type ReactionNote = {
@@ -135,6 +140,8 @@ export type StateResponse = {
   today: TodayInfo;
   street: StreetInfo;
   profile: Profile;
+  /** Set when the player returns after 8+ hours and things happened meanwhile. */
+  recap: { parcelsSince: number } | null;
   /** Today's parcel. Never null for a logged-in player (Post Office guarantees it). */
   doormat: {
     parcel: WrappedParcel;

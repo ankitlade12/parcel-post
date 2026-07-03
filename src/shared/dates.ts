@@ -33,3 +33,16 @@ export function dayNumberOf(key: DateKey): number {
 export function isValidDateKey(key: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(key) && !Number.isNaN(msOf(key));
 }
+
+/** Warm, bucketed "when" phrasing for postmarks — real mail says "yesterday", not
+ * "2026-07-02T19:14:03Z". */
+export function agoPhrase(thenMs: number, nowMs: number): string {
+  const diff = Math.max(0, nowMs - thenMs);
+  const hour = 60 * 60 * 1000;
+  if (diff < hour) return 'just now';
+  if (diff < 6 * hour) return 'a few hours ago';
+  if (dateKeyOf(thenMs) === dateKeyOf(nowMs)) return 'earlier today';
+  if (dateKeyOf(thenMs) === addDays(dateKeyOf(nowMs), -1)) return 'yesterday';
+  const days = daysBetween(dateKeyOf(thenMs), dateKeyOf(nowMs));
+  return `${days} days ago`;
+}

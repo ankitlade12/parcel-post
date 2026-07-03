@@ -62,6 +62,18 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* paper grain over everything — the whole app is made of paper */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+
 button {
   font-family: inherit;
 }
@@ -495,6 +507,74 @@ button {
   font-size: calc(var(--pb-size) * 0.24);
   filter: drop-shadow(0 2px 2px rgb(0 0 0 / 25%));
   transform: rotate(10deg);
+}
+
+/* postage — every parcel is real mail */
+.pbox-stamp {
+  position: absolute;
+  left: 6%;
+  top: 26%;
+  width: calc(var(--pb-size) * 0.17);
+  height: calc(var(--pb-size) * 0.2);
+  background: var(--cream);
+  border: 2px dashed rgb(127 85 57 / 45%);
+  border-radius: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--rose-deep);
+  font-size: calc(var(--pb-size) * 0.1);
+  transform: rotate(-4deg);
+  opacity: 0.92;
+}
+
+.pbox-postmark {
+  position: absolute;
+  right: 4%;
+  top: 24%;
+  width: calc(var(--pb-size) * 0.26);
+  height: calc(var(--pb-size) * 0.26);
+  border: 1.5px solid rgb(59 49 40 / 40%);
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-ui);
+  font-size: calc(var(--pb-size) * 0.055);
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  line-height: 1.4;
+  text-align: center;
+  color: rgb(59 49 40 / 55%);
+  transform: rotate(9deg);
+}
+
+.pbox-tag {
+  position: absolute;
+  left: 50%;
+  bottom: 8%;
+  transform: translateX(-50%) rotate(-1.5deg);
+  background: var(--cream);
+  color: var(--kraft-deep);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: calc(var(--pb-size) * 0.08);
+  padding: 2px 8px;
+  border-radius: 2px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+  white-space: nowrap;
+}
+
+/* shaking a parcel — what's inside? */
+.pbox-shaking {
+  animation: pbox-shake 0.28s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+
+@keyframes pbox-shake {
+  0%, 100% { transform: rotate(-2.4deg) translateX(-1px); }
+  50% { transform: rotate(2.4deg) translateX(1px); }
 }
 
 /* unwrap phases */
