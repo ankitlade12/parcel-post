@@ -20,7 +20,9 @@ export function GatherScreen({ materialIds, canSkip, onDone, onError }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<'loading' | 'playing' | 'reporting'>('loading');
   const [hintGone, setHintGone] = useState(false);
+  const [muted, setMuted] = useState(false);
   const submitted = useRef(false);
+  const handleRef = useRef<{ setMuted: (m: boolean) => void } | null>(null);
 
   const submit = async (result: GatherResult, skipped: boolean) => {
     if (submitted.current) return;
@@ -47,9 +49,11 @@ export function GatherScreen({ materialIds, canSkip, onDone, onError }: Props) {
     void (async () => {
       const { mountGatherGame } = await import('../phaser/gather');
       if (disposed || !stageRef.current) return;
-      dispose = mountGatherGame(stageRef.current, materialIds, (result) => {
+      const handle = mountGatherGame(stageRef.current, materialIds, (result) => {
         void submit(result, false);
       });
+      dispose = handle.dispose;
+      handleRef.current = handle;
       setPhase('playing');
       setTimeout(() => setHintGone(true), 3200);
     })();
@@ -60,6 +64,13 @@ export function GatherScreen({ materialIds, canSkip, onDone, onError }: Props) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const toggleMute = () => {
+    setMuted((prev) => {
+      handleRef.current?.setMuted(!prev);
+      return !prev;
+    });
+  };
 
   const chips = materialIds.map((id) => MATERIAL_BY_ID.get(id)).filter(Boolean);
 
@@ -87,6 +98,16 @@ export function GatherScreen({ materialIds, canSkip, onDone, onError }: Props) {
         )}
         {phase === 'playing' && !hintGone && (
           <p className="gather-overlay-hint">Tap the falling materials! ⬇️</p>
+        )}
+        {phase === 'playing' && (
+          <button
+            type="button"
+            className="mute-btn"
+            aria-label={muted ? 'unmute sound' : 'mute sound'}
+            onClick={toggleMute}
+          >
+            {muted ? '🔇' : '🔊'}
+          </button>
         )}
       </div>
 

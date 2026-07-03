@@ -762,6 +762,21 @@ button {
   animation: hint-pulse 2s ease-in-out infinite;
 }
 
+.mute-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 5;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: rgb(253 249 239 / 75%);
+  font-size: 18px;
+  cursor: pointer;
+  box-shadow: var(--shadow-press);
+}
+
 /* ==========================================================================
    Craft screen
    ========================================================================== */

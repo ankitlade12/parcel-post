@@ -198,6 +198,8 @@ export function HomeScreen({ state, onCraft, onReported, onError }: Props) {
               <span>
                 Today’s parcel is in the mail. Streak: 🔥 {state.profile.streak} — come back
                 tomorrow for what lands next.
+                <br />
+                <span className="t-faint">Doormats refill at midnight UTC (5&thinsp;pm Pacific).</span>
               </span>
             </div>
           )}

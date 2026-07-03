@@ -4,8 +4,12 @@
 import { useEffect, useState } from 'react';
 import { REACTION_BY_ID, TRINKETS } from '../../../shared/catalog';
 import type { ShelfResponse } from '../../../shared/types';
+import { POST_OFFICE_NAME } from '../../../shared/types';
 import { client } from '../api';
 import { ParcelBox } from '../components/ParcelBox';
+
+const showName = (name: string): string =>
+  name === POST_OFFICE_NAME ? '📮 the Post Office' : `u/${name}`;
 
 export function ShelfScreen({ onError }: { onError: (message: string) => void }) {
   const [data, setData] = useState<ShelfResponse | null>(null);
@@ -105,7 +109,7 @@ export function ShelfScreen({ onError }: { onError: (message: string) => void })
                     <span className="big">
                       {REACTION_BY_ID.get(p.reaction.emoji)?.emoji ?? '💛'}
                     </span>{' '}
-                    u/{p.reaction.reactorName}
+                    {showName(p.reaction.reactorName)}
                     {p.reaction.note ? ` — “${p.reaction.note}”` : ''}
                   </div>
                 )}

@@ -3,9 +3,13 @@
 import { useEffect, useState } from 'react';
 import { REACTION_BY_ID } from '../../../shared/catalog';
 import type { WallResponse } from '../../../shared/types';
+import { POST_OFFICE_NAME } from '../../../shared/types';
 import { client } from '../api';
 import { DoodleView } from '../components/Doodle';
 import { ParcelBox } from '../components/ParcelBox';
+
+const showName = (name: string): string =>
+  name === POST_OFFICE_NAME ? '📮 the Post Office' : `u/${name}`;
 
 export function WallScreen({ onError }: { onError: (message: string) => void }) {
   const [data, setData] = useState<WallResponse | null>(null);
@@ -73,10 +77,9 @@ export function WallScreen({ onError }: { onError: (message: string) => void }) 
               </span>
               {entry.noteSnippet && <p className="wall-snippet">“{entry.noteSnippet}”</p>}
               <p className="wall-names">
-                u/{entry.receiverName}
+                {showName(entry.receiverName)}
                 <br />
-                thanked {entry.senderName === 'the Post Office' ? '📮' : 'u/'}
-                {entry.senderName === 'the Post Office' ? ' the Post Office' : entry.senderName}
+                thanked {showName(entry.senderName)}
               </p>
             </div>
           ))}

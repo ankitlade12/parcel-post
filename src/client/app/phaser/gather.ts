@@ -1,7 +1,8 @@
 /** The Gather meadow — a 45-second Phaser scene. Today's materials drift down with a
  * leaf-like sway; tap to catch. Rarely, a golden trinket falls. All textures are
  * generated at runtime (no assets), motion is hand-rolled (no physics plugin), and
- * the juice comes from tweens, floating text, camera shake, and burst particles.
+ * the juice comes from tweens, parallax, wind gusts, synthesized sound, floating
+ * text, camera shake, and burst particles.
  *
  * This module is a lazy chunk: Phaser's ~1 MB never blocks the doormat or unwrap. */
 
@@ -14,6 +15,96 @@ const SPAWN_START_MS = 640;
 const SPAWN_END_MS = 400;
 const TRINKET_DROPS = 3;
 const COMBO_WINDOW_MS = 1400;
+const GUST_MS = 1100;
+
+// ---------------------------------------------------------------------------
+// Tiny synthesized SFX — no audio assets, everything from oscillators.
+// The AudioContext is created lazily inside a user gesture (first tap).
+// ---------------------------------------------------------------------------
+
+class Sfx {
+  private ctx: AudioContext | null = null;
+  private master: GainNode | null = null;
+  muted = false;
+
+  private ensure(): AudioContext | null {
+    if (this.ctx) return this.ctx;
+    try {
+      type AudioWindow = Window & { webkitAudioContext?: typeof AudioContext };
+      const Ctor = window.AudioContext ?? (window as AudioWindow).webkitAudioContext;
+      if (!Ctor) return null;
+      this.ctx = new Ctor();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.14;
+      this.master.connect(this.ctx.destination);
+    } catch {
+      this.ctx = null;
+    }
+    return this.ctx;
+  }
+
+  private tone(
+    freq: number,
+    durMs: number,
+    type: OscillatorType,
+    delayMs = 0,
+    peak = 1
+  ): void {
+    if (this.muted) return;
+    const ctx = this.ensure();
+    if (!ctx || !this.master) return;
+    const t0 = ctx.currentTime + delayMs / 1000;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    gain.gain.setValueAtTime(0, t0);
+    gain.gain.linearRampToValueAtTime(peak, t0 + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, t0 + durMs / 1000);
+    osc.connect(gain).connect(this.master);
+    osc.start(t0);
+    osc.stop(t0 + durMs / 1000 + 0.02);
+  }
+
+  /** Catch pop — pitch climbs with the combo, which players feel immediately. */
+  pop(combo: number): void {
+    const step = Math.min(combo, 8);
+    this.tone(330 * Math.pow(1.09, step), 120, 'sine', 0, 0.9);
+  }
+
+  /** Golden trinket — a little two-note chime. */
+  chime(): void {
+    this.tone(660, 180, 'triangle', 0, 0.8);
+    this.tone(990, 260, 'triangle', 90, 0.7);
+  }
+
+  /** Wind gust — a soft downward glide. */
+  whoosh(): void {
+    if (this.muted) return;
+    const ctx = this.ensure();
+    if (!ctx || !this.master) return;
+    const t0 = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(220, t0);
+    osc.frequency.exponentialRampToValueAtTime(90, t0 + 0.9);
+    gain.gain.setValueAtTime(0, t0);
+    gain.gain.linearRampToValueAtTime(0.35, t0 + 0.15);
+    gain.gain.exponentialRampToValueAtTime(0.001, t0 + 1.0);
+    osc.connect(gain).connect(this.master);
+    osc.start(t0);
+    osc.stop(t0 + 1.05);
+  }
+
+  /** Round end — gentle landing. */
+  finish(): void {
+    this.tone(392, 220, 'sine', 0, 0.8);
+    this.tone(523, 340, 'sine', 140, 0.8);
+  }
+}
+
+// ---------------------------------------------------------------------------
 
 type FallingSprite = Phaser.GameObjects.Image & {
   matId?: string;
@@ -26,9 +117,12 @@ type FallingSprite = Phaser.GameObjects.Image & {
   isTrinket?: boolean;
 };
 
+type Drifter = { img: Phaser.GameObjects.Image; speed: number };
+
 class GatherScene extends Phaser.Scene {
   private materialIds: string[] = [];
   private onDone: (result: GatherResult) => void = () => {};
+  private sfx!: Sfx;
   private counts: Record<string, number> = {};
   private spawned = 0;
   private caughtTotal = 0;
@@ -38,13 +132,21 @@ class GatherScene extends Phaser.Scene {
   private startedAt = 0;
   private over = false;
   private fallers: FallingSprite[] = [];
+  private drifters: Drifter[] = [];
   private hud!: Phaser.GameObjects.Text;
   private timerBar!: Phaser.GameObjects.Rectangle;
   private trinketCaught = false;
+  private gustUntil = 0;
+  private gustDir = 1;
 
-  init(data: { materialIds: string[]; onDone: (result: GatherResult) => void }): void {
+  init(data: {
+    materialIds: string[];
+    sfx: Sfx;
+    onDone: (result: GatherResult) => void;
+  }): void {
     this.materialIds = data.materialIds;
     this.onDone = data.onDone;
+    this.sfx = data.sfx;
     this.counts = Object.fromEntries(data.materialIds.map((id) => [id, 0]));
     this.spawned = 0;
     this.caughtTotal = 0;
@@ -53,13 +155,15 @@ class GatherScene extends Phaser.Scene {
     this.over = false;
     this.trinketCaught = false;
     this.fallers = [];
+    this.drifters = [];
+    this.gustUntil = 0;
   }
 
   create(): void {
     this.startedAt = this.time.now;
     this.makeTextures();
+    this.makeParallax();
 
-    // HUD: catch counter + shrinking timer bar
     this.hud = this.add
       .text(12, 10, '', {
         fontFamily: 'Georgia, serif',
@@ -80,7 +184,6 @@ class GatherScene extends Phaser.Scene {
       ease: 'Linear',
     });
 
-    // spawn cadence ramps up gently
     const scheduleSpawn = (): void => {
       if (this.over) return;
       const progress = Math.min(1, (this.time.now - this.startedAt) / ROUND_MS);
@@ -92,7 +195,15 @@ class GatherScene extends Phaser.Scene {
     };
     scheduleSpawn();
 
-    // three golden trinket windows, spread through the round
+    const scheduleGust = (): void => {
+      if (this.over) return;
+      this.time.delayedCall(9000 + Math.random() * 5000, () => {
+        this.startGust();
+        scheduleGust();
+      });
+    };
+    scheduleGust();
+
     for (let i = 0; i < TRINKET_DROPS; i++) {
       const at = ROUND_MS * (0.22 + i * 0.27) + Math.random() * 3000;
       this.time.delayedCall(at, () => this.spawnTrinket());
@@ -104,17 +215,27 @@ class GatherScene extends Phaser.Scene {
   override update(_time: number, deltaMs: number): void {
     const dt = deltaMs / 1000;
     const h = this.scale.height;
+    const w = this.scale.width;
+    const gusting = this.time.now < this.gustUntil;
+
     for (const sprite of this.fallers) {
       if (!sprite.active || sprite.caught) continue;
       sprite.y += (sprite.vy ?? 80) * dt;
+      if (gusting) {
+        sprite.baseX = (sprite.baseX ?? sprite.x) + this.gustDir * 85 * dt;
+      }
       sprite.swayPhase = (sprite.swayPhase ?? 0) + (sprite.swayFreq ?? 1.6) * dt;
       sprite.x = (sprite.baseX ?? sprite.x) + Math.sin(sprite.swayPhase) * (sprite.swayAmp ?? 18);
       sprite.rotation = Math.sin(sprite.swayPhase * 0.8) * 0.35;
-      if (sprite.y > h + 40) {
-        sprite.destroy();
-      }
+      if (sprite.y > h + 40) sprite.destroy();
     }
     this.fallers = this.fallers.filter((s) => s.active);
+
+    // parallax drift, wrapping around the stage
+    for (const { img, speed } of this.drifters) {
+      img.x -= speed * dt * (gusting ? 3 : 1);
+      if (img.x < -img.displayWidth) img.x = w + img.displayWidth * 0.6;
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -135,23 +256,92 @@ class GatherScene extends Phaser.Scene {
       g.destroy();
     }
 
-    // golden trinket star
-    const g = this.add.graphics();
-    g.fillStyle(0xc9a227, 1);
-    g.fillCircle(20, 20, 12);
-    g.fillStyle(0xf2cc8f, 1);
-    g.fillCircle(20, 20, 8);
-    g.fillStyle(0xfff3d0, 0.9);
-    g.fillCircle(17, 16, 3);
-    g.generateTexture('trinket-star', 40, 40);
-    g.destroy();
+    const star = this.add.graphics();
+    star.fillStyle(0xc9a227, 1);
+    star.fillCircle(20, 20, 12);
+    star.fillStyle(0xf2cc8f, 1);
+    star.fillCircle(20, 20, 8);
+    star.fillStyle(0xfff3d0, 0.9);
+    star.fillCircle(17, 16, 3);
+    star.generateTexture('trinket-star', 40, 40);
+    star.destroy();
 
-    // tiny burst dot
-    const d = this.add.graphics();
-    d.fillStyle(0xffffff, 1);
-    d.fillCircle(4, 4, 4);
-    d.generateTexture('burst-dot', 8, 8);
-    d.destroy();
+    const dot = this.add.graphics();
+    dot.fillStyle(0xffffff, 1);
+    dot.fillCircle(4, 4, 4);
+    dot.generateTexture('burst-dot', 8, 8);
+    dot.destroy();
+
+    const cloud = this.add.graphics();
+    cloud.fillStyle(0xffffff, 0.5);
+    cloud.fillCircle(26, 22, 16);
+    cloud.fillCircle(46, 18, 20);
+    cloud.fillCircle(66, 24, 14);
+    cloud.generateTexture('cloud-puff', 92, 44);
+    cloud.destroy();
+
+    const hill = this.add.graphics();
+    hill.fillStyle(0x7fa374, 0.55);
+    hill.fillCircle(60, 70, 58);
+    hill.fillCircle(140, 78, 70);
+    hill.fillCircle(220, 66, 52);
+    hill.generateTexture('hill-blob', 280, 90);
+    hill.destroy();
+
+    const streak = this.add.graphics();
+    streak.fillStyle(0xffffff, 0.7);
+    streak.fillRect(0, 0, 26, 3);
+    streak.generateTexture('wind-streak', 26, 3);
+    streak.destroy();
+  }
+
+  private makeParallax(): void {
+    const w = this.scale.width;
+    const h = this.scale.height;
+    for (let i = 0; i < 3; i++) {
+      const img = this.add
+        .image(((i + 0.5) * w) / 3 + Math.random() * 40, 40 + i * 34, 'cloud-puff')
+        .setDepth(0)
+        .setAlpha(0.55 - i * 0.12)
+        .setScale(1 + i * 0.35);
+      this.drifters.push({ img, speed: 6 + i * 4 });
+    }
+    for (let i = 0; i < 2; i++) {
+      const img = this.add
+        .image((i + 0.4) * w * 0.9, h - 24 - i * 16, 'hill-blob')
+        .setDepth(1)
+        .setAlpha(0.5 - i * 0.18)
+        .setScale(1.4 + i * 0.6);
+      this.drifters.push({ img, speed: 2 + i * 2 });
+    }
+  }
+
+  private startGust(): void {
+    if (this.over) return;
+    this.gustUntil = this.time.now + GUST_MS;
+    this.gustDir = Math.random() < 0.5 ? -1 : 1;
+    this.sfx.whoosh();
+
+    const h = this.scale.height;
+    const w = this.scale.width;
+    for (let i = 0; i < 7; i++) {
+      const y = 40 + Math.random() * (h - 90);
+      const startX = this.gustDir === 1 ? -30 : w + 30;
+      const streak = this.add
+        .image(startX, y, 'wind-streak')
+        .setDepth(6)
+        .setAlpha(0.0)
+        .setFlipX(this.gustDir === -1);
+      this.tweens.add({
+        targets: streak,
+        x: this.gustDir === 1 ? w + 40 : -40,
+        alpha: { from: 0.7, to: 0 },
+        delay: i * 90,
+        duration: 700,
+        ease: 'Cubic.easeIn',
+        onComplete: () => streak.destroy(),
+      });
+    }
   }
 
   private spawnMaterial(): void {
@@ -168,7 +358,6 @@ class GatherScene extends Phaser.Scene {
     sprite.baseX = x;
     sprite.setDepth(2);
     sprite.setInteractive({ useHandCursor: true });
-    // generous touch target for thumbs
     sprite.input!.hitArea = new Phaser.Geom.Circle(19, 20, 30);
     sprite.input!.hitAreaCallback = Phaser.Geom.Circle.Contains;
     sprite.on('pointerdown', () => this.catchSprite(sprite));
@@ -194,7 +383,6 @@ class GatherScene extends Phaser.Scene {
     sprite.on('pointerdown', () => this.catchSprite(sprite));
     this.fallers.push(sprite);
 
-    // sparkle pulse so it reads as special
     this.tweens.add({
       targets: sprite,
       scale: { from: 1, to: 1.25 },
@@ -217,15 +405,16 @@ class GatherScene extends Phaser.Scene {
 
     if (sprite.isTrinket) {
       this.trinketCaught = true;
+      this.sfx.chime();
       this.cameras.main.shake(140, 0.006);
       this.cameras.main.flash(180, 249, 237, 210);
     } else if (sprite.matId) {
       this.counts[sprite.matId] = (this.counts[sprite.matId] ?? 0) + 1;
       this.caughtTotal++;
+      this.sfx.pop(this.combo);
     }
     this.updateHud();
 
-    // pop + burst
     this.burst(sprite.x, sprite.y, sprite.isTrinket ? 0xf2cc8f : 0xffffff);
     this.tweens.add({
       targets: sprite,
@@ -288,6 +477,7 @@ class GatherScene extends Phaser.Scene {
   private finish(): void {
     if (this.over) return;
     this.over = true;
+    this.sfx.finish();
     for (const sprite of this.fallers) sprite.disableInteractive();
 
     const score = Math.max(
@@ -312,13 +502,19 @@ class GatherScene extends Phaser.Scene {
   }
 }
 
-/** Mounts the game into `parent`; returns a dispose function. */
+export type GatherGameHandle = {
+  dispose: () => void;
+  setMuted: (muted: boolean) => void;
+};
+
+/** Mounts the game into `parent`; returns a handle for cleanup and the mute toggle. */
 export function mountGatherGame(
   parent: HTMLElement,
   materialIds: string[],
   onDone: (result: GatherResult) => void
-): () => void {
+): GatherGameHandle {
   let finished = false;
+  const sfx = new Sfx();
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
@@ -331,13 +527,17 @@ export function mountGatherGame(
   });
   game.scene.add('gather', GatherScene, true, {
     materialIds,
+    sfx,
     onDone: (result: GatherResult) => {
       if (finished) return;
       finished = true;
       onDone(result);
     },
   });
-  return () => {
-    game.destroy(true);
+  return {
+    dispose: () => game.destroy(true),
+    setMuted: (muted: boolean) => {
+      sfx.muted = muted;
+    },
   };
 }
