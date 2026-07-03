@@ -18,10 +18,11 @@ type Props = {
   state: StateResponse;
   onCraft: (replyTo?: { giftId: string; name: string }) => void;
   onReported: () => void;
+  onSeeShelf: () => void;
   onError: (message: string) => void;
 };
 
-export function HomeScreen({ state, onCraft, onReported, onError }: Props) {
+export function HomeScreen({ state, onCraft, onReported, onSeeShelf, onError }: Props) {
   const gift = state.doormat.gift;
   const [reacted, setReacted] = useState<string | null>(state.doormat.reactedWith ?? null);
   const [picked, setPicked] = useState<string | null>(null);
@@ -116,6 +117,27 @@ export function HomeScreen({ state, onCraft, onReported, onError }: Props) {
           While you were away, {state.recap.parcelsSince}{' '}
           {state.recap.parcelsSince === 1 ? 'parcel' : 'parcels'} crossed the street.
         </p>
+      )}
+
+      {/* ---- the payoff: someone opened yours ---- */}
+      {state.freshReaction && (
+        <button type="button" className="payoff-banner" onClick={onSeeShelf}>
+          <span className="payoff-emoji">
+            {REACTIONS.find((r) => r.id === state.freshReaction!.emoji)?.emoji ?? '💛'}
+          </span>
+          <span className="payoff-text">
+            <strong>
+              {state.freshReaction.reactorName === 'the Post Office'
+                ? 'The Post Office'
+                : `u/${state.freshReaction.reactorName}`}
+            </strong>{' '}
+            opened your parcel
+            {state.freshReaction.count > 1
+              ? ` — and ${state.freshReaction.count - 1} more reaction${state.freshReaction.count > 2 ? 's' : ''} waiting`
+              : ''}
+            . See how it landed →
+          </span>
+        </button>
       )}
       {/* ---- the opened gift ---- */}
       <section className="card card-tilt-l">

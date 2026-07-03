@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.0 — 2026-07-03
+
+The payoff pass — the sender's half of the loop gets its moment.
+
+- **Porch celebration**: when someone reacts to your parcel, the porch greets you with
+  it ("u/bob opened your parcel — see how it landed"), counting any others waiting;
+  viewing the shelf marks them seen. Post Office stale-mail openings count too.
+- **Invite a friend**: native share sheet from the send-off screen (link to the post)
+- **Mod street report**: one menu tap shows sent/opened counts, queue depth, Post
+  Office stock, review queue, and wall size — health monitoring for judging week
+- **Submission package**: ready-to-paste Devpost description and a 48-second video
+  shot list in docs/submission.md
+- E2E suite extended to cover the payoff flow (59 tests)
+
 ## 0.4.0 — 2026-07-03
 
 Realism pass — parcels behave like real mail, the street feels lived-in.

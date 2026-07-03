@@ -2,6 +2,7 @@
  * of maximum warmth — and this is also the one (skippable) ask: push notifications. */
 
 import { useMemo, useState } from 'react';
+import { showShareSheet } from '@devvit/web/client';
 import type { GiftContents, SendResponse } from '../../../shared/types';
 import { client } from '../api';
 import { ParcelBox } from '../components/ParcelBox';
@@ -109,6 +110,19 @@ export function SendOffScreen({ result, contents, notifOptIn, onDone }: Props) {
             {result.bonusParcel ? 'There’s something on your doormat →' : 'Back to the porch'}
           </button>
         </div>
+        <button
+          type="button"
+          className="linklike"
+          style={{ color: 'rgba(232, 226, 210, 0.7)' }}
+          onClick={() =>
+            void showShareSheet({
+              title: 'Parcel',
+              text: 'A stranger left a parcel on my doormat on Reddit. Yours is waiting too.',
+            }).catch(() => {})
+          }
+        >
+          invite a friend to the street
+        </button>
       </div>
     </div>
   );

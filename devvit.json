@@ -46,6 +46,13 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/toggle-daily"
+      },
+      {
+        "label": "Parcel: street report",
+        "description": "Counters: sent, opened, queue depth, Post Office stock, review",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/street-report"
       }
     ]
   },

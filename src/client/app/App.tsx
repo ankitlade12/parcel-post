@@ -227,6 +227,7 @@ export function App() {
               state={state}
               onCraft={startCraftFlow}
               onReported={() => void refresh()}
+              onSeeShelf={() => setTab('shelf')}
               onError={say}
             />
           ))}

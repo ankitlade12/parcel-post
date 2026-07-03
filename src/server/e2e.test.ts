@@ -222,12 +222,18 @@ describe('stranger exchange', () => {
     expect(world.pushes.some((p) => p.userId === 't2_alice')).toBe(true);
     expect(world.submittedComments.some((c) => c.text.includes('u/bob'))).toBe(true);
 
-    // alice sees the reaction in her outbox immediately
+    // alice's porch celebrates the payoff…
     actAs('t2_alice', 'alice');
+    const sa = (await GET<StateResponse>('/state')).body;
+    expect(sa.freshReaction).toEqual({ count: 1, emoji: 'touched', reactorName: 'bob' });
+
+    // …and the shelf shows the details and marks it seen
     const shelf = (await GET<ShelfResponse>('/shelf')).body;
     expect(shelf.outbox[0]!.status).toBe('opened');
     expect(shelf.outbox[0]!.reaction?.emoji).toBe('touched');
     expect(shelf.outbox[0]!.reaction?.reactorName).toBe('bob');
+    const saAfter = (await GET<StateResponse>('/state')).body;
+    expect(saAfter.freshReaction).toBeNull();
 
     // and the wall shows both entries (alice's PO share + bob's share)
     const wall = (await GET<WallResponse>('/wall')).body;

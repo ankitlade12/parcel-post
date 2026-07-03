@@ -162,6 +162,21 @@ api.get('/state', async (c) => {
   ]);
   const recap = await visitRecap(userId, now, street.totalSent);
 
+  const [unseenRaw, lastReactionRaw] = await redis.hMGet(keys.user(userId), [
+    'unseenReactions',
+    'lastReactionJson',
+  ]);
+  let freshReaction: StateResponse['freshReaction'] = null;
+  const unseen = unseenRaw ? parseInt(unseenRaw, 10) || 0 : 0;
+  if (unseen > 0 && lastReactionRaw) {
+    try {
+      const last = JSON.parse(lastReactionRaw) as { emoji: string; reactorName: string };
+      freshReaction = { count: unseen, emoji: last.emoji, reactorName: last.reactorName };
+    } catch {
+      // corrupt marker — drop silently
+    }
+  }
+
   const response: StateResponse = {
     today: {
       day: rotation.day,
@@ -172,6 +187,7 @@ api.get('/state', async (c) => {
     street,
     profile: toProfile(user),
     recap,
+    freshReaction,
     doormat: {
       parcel: toWrappedParcel(gift, giftDayNumber),
       opened: doormat.opened,
@@ -261,6 +277,12 @@ api.post('/react', async (c) => {
     at: String(s.now),
   });
   await redis.hSet(keys.doormat(s.userId), { reactedWith: reaction.id });
+  if (gift.senderId) {
+    await redis.hIncrBy(keys.user(gift.senderId), 'unseenReactions', 1);
+    await redis.hSet(keys.user(gift.senderId), {
+      lastReactionJson: JSON.stringify({ emoji: reaction.id, reactorName: s.username }),
+    });
+  }
 
   let sharedToWall = false;
   if (body.shareToWall && gift.allowWall) {
@@ -582,6 +604,9 @@ api.get('/shelf', async (c) => {
     }
     outbox.push(summary);
   }
+
+  // the shelf is where reactions live — viewing it marks them seen
+  await redis.hSet(keys.user(s.userId), { unseenReactions: '0' });
 
   const response: ShelfResponse = {
     profile: toProfile(s.user),

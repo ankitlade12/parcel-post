@@ -56,6 +56,12 @@ export async function sweepStaleMail(now: number, limit: number): Promise<number
       reactorName: POST_OFFICE_NAME,
       at: String(now),
     });
+    if (gift.senderId) {
+      await redis.hIncrBy(keys.user(gift.senderId), 'unseenReactions', 1);
+      await redis.hSet(keys.user(gift.senderId), {
+        lastReactionJson: JSON.stringify({ emoji: reaction.id, reactorName: POST_OFFICE_NAME }),
+      });
+    }
     if (gift.allowWall) {
       await addWallEntry(gift, reaction.id, note, POST_OFFICE_NAME, now);
     }

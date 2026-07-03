@@ -1313,6 +1313,31 @@ button {
   transition: width 0.6s ease;
 }
 
+.payoff-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  background: linear-gradient(120deg, #fdeef0 0%, #fbe4e8 100%);
+  border: 1.5px solid #eec3ca;
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+  font-size: 14px;
+  color: var(--rose-deep);
+  margin-bottom: var(--gap);
+  cursor: pointer;
+  animation: rise-in 0.5s ease;
+}
+
+.payoff-banner .payoff-emoji {
+  font-size: 26px;
+}
+
+.payoff-banner strong {
+  font-weight: 700;
+}
+
 .festival-banner {
   background: linear-gradient(120deg, #fbf3df 0%, #f9e9c0 100%);
   border: 1.5px solid var(--honey);

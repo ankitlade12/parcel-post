@@ -142,6 +142,9 @@ export type StateResponse = {
   profile: Profile;
   /** Set when the player returns after 8+ hours and things happened meanwhile. */
   recap: { parcelsSince: number } | null;
+  /** Reactions to your sent parcels that you haven't seen yet — the payoff half of
+   * the loop, celebrated on the porch. Cleared when the shelf is viewed. */
+  freshReaction: { count: number; emoji: string; reactorName: string } | null;
   /** Today's parcel. Never null for a logged-in player (Post Office guarantees it). */
   doormat: {
     parcel: WrappedParcel;
