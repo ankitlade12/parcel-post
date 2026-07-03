@@ -10,13 +10,14 @@ import { client } from '../api';
 type Props = {
   materialIds: string[];
   canSkip: boolean;
+  festival: boolean;
   onDone: (haul: GatherHaul) => void;
   onError: (message: string) => void;
 };
 
 export type GatherResult = { caught: Record<string, number>; score: number };
 
-export function GatherScreen({ materialIds, canSkip, onDone, onError }: Props) {
+export function GatherScreen({ materialIds, canSkip, festival, onDone, onError }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<'loading' | 'playing' | 'reporting'>('loading');
   const [hintGone, setHintGone] = useState(false);
@@ -49,9 +50,14 @@ export function GatherScreen({ materialIds, canSkip, onDone, onError }: Props) {
     void (async () => {
       const { mountGatherGame } = await import('../phaser/gather');
       if (disposed || !stageRef.current) return;
-      const handle = mountGatherGame(stageRef.current, materialIds, (result) => {
-        void submit(result, false);
-      });
+      const handle = mountGatherGame(
+        stageRef.current,
+        materialIds,
+        (result) => {
+          void submit(result, false);
+        },
+        { festival }
+      );
       dispose = handle.dispose;
       handleRef.current = handle;
       setPhase('playing');
@@ -78,13 +84,16 @@ export function GatherScreen({ materialIds, canSkip, onDone, onError }: Props) {
     <div className="gather-wrap">
       <div className="gather-head">
         <div>
-          <h1 className="h-display h-lg">Gather today’s materials</h1>
+          <h1 className="h-display h-lg">
+            {festival ? '🎊 Festival in the meadow' : 'Gather today’s materials'}
+          </h1>
           <div className="chip-row" style={{ marginTop: 6 }}>
             {chips.map((m) => (
               <span key={m!.id} className="mat-chip">
                 {m!.emoji} {m!.name}
               </span>
             ))}
+            {festival && <span className="mat-chip">⭐ golden trinkets fall easier</span>}
           </div>
         </div>
       </div>

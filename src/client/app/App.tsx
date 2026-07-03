@@ -157,6 +157,7 @@ export function App() {
       <GatherScreen
         materialIds={state.today.materialIds}
         canSkip={state.hasPlayedGatherBefore}
+        festival={state.street.festivalToday}
         onDone={onGathered}
         onError={say}
       />
@@ -216,6 +217,7 @@ export function App() {
             <UnwrapScreen
               parcel={state.doormat.parcel}
               bonus={state.bonusParcelWaiting}
+              festival={state.street.festivalToday}
               onOpened={onOpened}
               onError={say}
             />

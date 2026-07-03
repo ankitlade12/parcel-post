@@ -80,6 +80,26 @@ Second-pass fixes (July 3, after a network-dynamics review):
    doodles or notes (wrapping choices only) — the cheapest strong lever against
    throwaway-account abuse, per the original plan's anti-abuse section.
 
+Third pass (July 3, aimed squarely at the judging rubric's community emphasis —
+"inspires collective joy", judged on community play):
+
+10. **The Street** — a subreddit-wide progression. Every parcel anyone sends counts
+    toward shared milestones (25, 75, 150, 300, 500, 1000…). A progress strip on the
+    porch and the wall makes the whole community feel like it's going somewhere
+    together.
+11. **Festival Days** — crossing a milestone throws a festival for everyone tomorrow:
+    golden trinkets fall much more easily in the meadow, unwraps burst gold confetti,
+    banners celebrate street-wide. Individual streaks pull *you* back; festivals pull
+    the *street* back on the same day — synchronized returns are community play.
+12. **Gratitude comments** — sharing an open to the wall also posts a warm comment on
+    the hub post ("🎁 u/x opened a parcel from u/y: ❤️ *Loved it* — 'it made my
+    Tuesday'"). The demo post judges open reads as a living thread, in Reddit's own
+    medium. Consent-gated by the same wall opt-ins; best-effort.
+13. **Meadow weather** — the Phaser scene wears the day's materials: sky wash and
+    ambient motes tinted by the rotation (a lavender day *looks* different from a
+    pinecone day), all-gold on festivals. The minigame itself becomes part of the
+    daily time capsule — the Phaser Innovation story in one sentence.
+
 ## Systems
 
 - **Materials** — 4 of ~20 rotate daily, derived *deterministically from the date*

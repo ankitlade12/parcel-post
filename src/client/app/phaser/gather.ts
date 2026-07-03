@@ -123,6 +123,7 @@ class GatherScene extends Phaser.Scene {
   private materialIds: string[] = [];
   private onDone: (result: GatherResult) => void = () => {};
   private sfx!: Sfx;
+  private festival = false;
   private counts: Record<string, number> = {};
   private spawned = 0;
   private caughtTotal = 0;
@@ -142,11 +143,13 @@ class GatherScene extends Phaser.Scene {
   init(data: {
     materialIds: string[];
     sfx: Sfx;
+    festival: boolean;
     onDone: (result: GatherResult) => void;
   }): void {
     this.materialIds = data.materialIds;
     this.onDone = data.onDone;
     this.sfx = data.sfx;
+    this.festival = data.festival;
     this.counts = Object.fromEntries(data.materialIds.map((id) => [id, 0]));
     this.spawned = 0;
     this.caughtTotal = 0;
@@ -162,6 +165,7 @@ class GatherScene extends Phaser.Scene {
   create(): void {
     this.startedAt = this.time.now;
     this.makeTextures();
+    this.makeWeather();
     this.makeParallax();
 
     this.hud = this.add
@@ -293,6 +297,47 @@ class GatherScene extends Phaser.Scene {
     streak.fillRect(0, 0, 26, 3);
     streak.generateTexture('wind-streak', 26, 3);
     streak.destroy();
+  }
+
+  /** The meadow wears today's weather: a sky wash and drifting ambient motes tinted
+   * by the day's materials (a lavender day feels different from a pinecone day), and
+   * everything turns golden on Festival Days. */
+  private makeWeather(): void {
+    const w = this.scale.width;
+    const h = this.scale.height;
+    const firstColor = MATERIAL_BY_ID.get(this.materialIds[0] ?? '')?.color ?? '#e2a53f';
+    const tint = this.festival
+      ? 0xf2cc8f
+      : Phaser.Display.Color.HexStringToColor(firstColor).color;
+
+    this.add
+      .rectangle(0, 0, w * 2, h * 2, tint, this.festival ? 0.16 : 0.09)
+      .setOrigin(0, 0)
+      .setDepth(0);
+
+    const moteColor = this.festival
+      ? 0xf2cc8f
+      : Phaser.Display.Color.HexStringToColor(
+          MATERIAL_BY_ID.get(this.materialIds[1] ?? '')?.color ?? firstColor
+        ).color;
+    for (let i = 0; i < 10; i++) {
+      const mote = this.add
+        .image(Math.random() * w, Math.random() * h, 'burst-dot')
+        .setDepth(1)
+        .setTint(moteColor)
+        .setAlpha(0.18 + Math.random() * 0.14)
+        .setScale(0.5 + Math.random() * 0.8);
+      this.tweens.add({
+        targets: mote,
+        y: mote.y - 30 - Math.random() * 50,
+        x: mote.x + (Math.random() - 0.5) * 60,
+        alpha: 0.05,
+        duration: 6000 + Math.random() * 5000,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+    }
   }
 
   private makeParallax(): void {
@@ -511,7 +556,8 @@ export type GatherGameHandle = {
 export function mountGatherGame(
   parent: HTMLElement,
   materialIds: string[],
-  onDone: (result: GatherResult) => void
+  onDone: (result: GatherResult) => void,
+  opts: { festival?: boolean } = {}
 ): GatherGameHandle {
   let finished = false;
   const sfx = new Sfx();
@@ -528,6 +574,7 @@ export function mountGatherGame(
   game.scene.add('gather', GatherScene, true, {
     materialIds,
     sfx,
+    festival: opts.festival === true,
     onDone: (result: GatherResult) => {
       if (finished) return;
       finished = true;

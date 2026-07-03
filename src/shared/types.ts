@@ -101,6 +101,14 @@ export type TodayInfo = {
   featuredWrapId: string;
 };
 
+/** The community-wide progression: total parcels the whole subreddit has sent. */
+export type StreetInfo = {
+  totalSent: number;
+  nextMilestone: number | null;
+  /** Festival Day: a milestone was crossed yesterday — golden trinkets fall easier. */
+  festivalToday: boolean;
+};
+
 export type GatherHaul = {
   materials: Record<string, number>;
   trinketId?: string;
@@ -125,6 +133,7 @@ export type ErrorCode =
 
 export type StateResponse = {
   today: TodayInfo;
+  street: StreetInfo;
   profile: Profile;
   /** Today's parcel. Never null for a logged-in player (Post Office guarantees it). */
   doormat: {

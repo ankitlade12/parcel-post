@@ -1,6 +1,8 @@
 import { context, reddit, redis } from '@devvit/web/server';
+import type { T3 } from '@devvit/web/shared';
 import type { DateKey } from '../../shared/dates';
 import { rotationFor } from '../../shared/rotation';
+import { POST_OFFICE_NAME } from '../../shared/types';
 import { dayNumberFor } from './day';
 import { keys } from './keys';
 
@@ -64,6 +66,29 @@ export async function createDailyPost(day: DateKey) {
     },
     textFallback: { text: FALLBACK_TEXT },
   });
+}
+
+/** Mirror a wall share onto the hub post as a comment, so the post itself reads as a
+ * living thread. Consent-gated upstream (receiver shared + sender allowed the wall);
+ * strictly best-effort. */
+export async function commentGiftOpened(
+  senderName: string,
+  fromPostOffice: boolean,
+  reactionEmoji: string,
+  reactionLabel: string,
+  note: string | undefined,
+  receiverName: string
+): Promise<void> {
+  try {
+    const hubPostId = await redis.hGet(keys.config, 'hubPostId');
+    if (!hubPostId) return;
+    const from = fromPostOffice ? POST_OFFICE_NAME : `u/${senderName}`;
+    const quote = note ? ` — “${note.slice(0, 140)}”` : '';
+    const text = `🎁 u/${receiverName} opened a parcel from ${from}: ${reactionEmoji} *${reactionLabel}*${quote}`;
+    await reddit.submitComment({ id: hubPostId as T3, text });
+  } catch (error) {
+    console.error('gratitude comment failed (non-fatal):', error);
+  }
 }
 
 export async function isDailyPostEnabled(): Promise<boolean> {

@@ -78,9 +78,38 @@ export function HomeScreen({ state, onCraft, onReported, onError }: Props) {
 
   const canSend = state.sendsRemaining > 0;
   const hasSentToday = state.sendsToday > 0;
+  const { street } = state;
+  const milestoneProgress =
+    street.nextMilestone !== null
+      ? Math.min(100, Math.round((street.totalSent / street.nextMilestone) * 100))
+      : 100;
 
   return (
     <>
+      {/* ---- the street ---- */}
+      {street.festivalToday ? (
+        <div className="festival-banner">
+          🎊 <strong>Street Festival!</strong> The whole street crossed a milestone — golden
+          trinkets fall easier in the meadow today.
+        </div>
+      ) : (
+        <div className="street-strip">
+          <span>
+            🏘️ <strong>{street.totalSent}</strong>{' '}
+            {street.totalSent === 1 ? 'parcel' : 'parcels'} exchanged on this street
+          </span>
+          {street.nextMilestone !== null && (
+            <>
+              <span className="street-bar" aria-hidden="true">
+                <span className="street-bar-fill" style={{ width: `${milestoneProgress}%` }} />
+              </span>
+              <span className="t-faint">
+                {street.nextMilestone - street.totalSent} more to the next Street Festival
+              </span>
+            </>
+          )}
+        </div>
+      )}
       {/* ---- the opened gift ---- */}
       <section className="card card-tilt-l">
         <div className="gift-reveal">

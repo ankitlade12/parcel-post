@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { REACTION_BY_ID } from '../../../shared/catalog';
+import { nextMilestoneAfter } from '../../../shared/milestones';
 import type { WallResponse } from '../../../shared/types';
 import { POST_OFFICE_NAME } from '../../../shared/types';
 import { client } from '../api';
@@ -56,6 +57,13 @@ export function WallScreen({ onError }: { onError: (message: string) => void }) 
         {data.totalGiftsSent > 0
           ? `${data.totalGiftsSent} parcels sent between strangers so far.`
           : 'The first parcels are still in the mail.'}
+        {nextMilestoneAfter(data.totalGiftsSent) !== null && (
+          <>
+            {' '}
+            {nextMilestoneAfter(data.totalGiftsSent)! - data.totalGiftsSent} more and the street
+            throws a festival. 🎊
+          </>
+        )}
       </p>
       {data.entries.length === 0 ? (
         <div className="card t-center">

@@ -53,7 +53,9 @@ import {
   toWrappedParcel,
 } from '../core/matching';
 import { notifyReaction, setNotificationOptIn } from '../core/notify';
+import { commentGiftOpened } from '../core/posts';
 import { sweepStaleMail } from '../core/stale';
+import { getStreetInfo, isFestival, maybeScheduleFestival } from '../core/street';
 import { accountAgeMs, loadUser, toProfile, updateUser, type UserRecord } from '../core/users';
 import { addWallEntry, listWall, removeWallEntriesForGift } from '../core/wall';
 
@@ -141,9 +143,10 @@ api.get('/state', async (c) => {
   const gift = await loadGift(doormat.giftId);
   if (!gift) return c.json(err('internal', 'The doormat lost its parcel. Refresh?'), 500);
 
-  const [todayNumber, giftDayNumber] = await Promise.all([
+  const [todayNumber, giftDayNumber, street] = await Promise.all([
     dayNumberFor(today, today),
     dayNumberFor(gift.day, today),
+    getStreetInfo(today),
   ]);
 
   const response: StateResponse = {
@@ -153,6 +156,7 @@ api.get('/state', async (c) => {
       materialIds: rotation.materials.map((m) => m.id),
       featuredWrapId: rotation.featuredWrap.id,
     },
+    street,
     profile: toProfile(user),
     doormat: {
       parcel: toWrappedParcel(gift),
@@ -243,6 +247,14 @@ api.post('/react', async (c) => {
   let sharedToWall = false;
   if (body.shareToWall && gift.allowWall) {
     await addWallEntry(gift, reaction.id, note, s.username, s.now);
+    await commentGiftOpened(
+      gift.senderName,
+      gift.senderId === '',
+      reaction.emoji,
+      reaction.label,
+      note,
+      s.username
+    );
     sharedToWall = true;
   }
   await notifyReaction(gift.senderId, reaction.label, s.username);
@@ -276,12 +288,14 @@ api.post('/gather', async (c) => {
     total += allowed;
   }
 
-  // server-owned trinket roll: deterministic per player+day, better odds for playing well
+  // server-owned trinket roll: deterministic per player+day, better odds for playing
+  // well — and better still on Festival Days
   const haul: GatherHaul = { materials, skipped: body.skipped === true };
   if (!body.skipped) {
     const score = Math.max(0, Math.min(1, Number(body.score) || 0));
+    const festivalBonus = (await isFestival(s.today)) ? 0.3 : 0;
     const rng = rngFor(`trinket:${s.userId}:${s.today}`);
-    if (rng() < 0.35 + 0.45 * score) {
+    if (rng() < Math.min(0.95, 0.35 + 0.45 * score + festivalBonus)) {
       haul.trinketId = pickWeighted(
         TRINKETS.map((t) => ({ value: t.id, weight: RARITY_WEIGHT[t.rarity] })),
         rng
@@ -413,7 +427,8 @@ api.post('/send', async (c) => {
   await redis.zAdd(keys.outbox(s.userId), { member: gift.id, score: s.now });
   await redis.incrBy(keys.sends(s.userId, s.today), 1);
   await redis.expire(keys.sends(s.userId, s.today), 60 * 60 * 48);
-  await redis.hIncrBy(keys.stats, 'sent', 1);
+  const streetTotal = await redis.hIncrBy(keys.stats, 'sent', 1);
+  await maybeScheduleFestival(streetTotal, s.today);
 
   const advanced = advanceStreak(
     { streak: s.user.streak, bestStreak: s.user.bestStreak, lastSendDay: s.user.lastSendDay },

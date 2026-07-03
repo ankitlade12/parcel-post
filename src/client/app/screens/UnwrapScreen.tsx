@@ -10,13 +10,14 @@ import { ParcelBox, type UnwrapPhase } from '../components/ParcelBox';
 type Props = {
   parcel: WrappedParcel;
   bonus: boolean;
+  festival: boolean;
   onOpened: (gift: OpenedGift) => void;
   onError: (message: string) => void;
 };
 
 const PHASE_MS: Record<Exclude<UnwrapPhase, 0>, number> = { 1: 380, 2: 480, 3: 750 };
 
-export function UnwrapScreen({ parcel, bonus, onOpened, onError }: Props) {
+export function UnwrapScreen({ parcel, bonus, festival, onOpened, onError }: Props) {
   const [phase, setPhase] = useState<UnwrapPhase>(0);
   const [confetti, setConfetti] = useState(false);
   const busy = useRef(false);
@@ -55,6 +56,7 @@ export function UnwrapScreen({ parcel, bonus, onOpened, onError }: Props) {
         <br />
         post
       </span>
+      {festival && <div className="festival-badge">🎊 Street Festival today</div>}
       <h1 className="h-display h-xl">
         {bonus ? 'Word travels fast — another parcel!' : 'A stranger sent you this.'}
       </h1>
@@ -77,7 +79,7 @@ export function UnwrapScreen({ parcel, bonus, onOpened, onError }: Props) {
           size={170}
           phase={phase}
         />
-        {confetti && <Confetti />}
+        {confetti && <Confetti gold={festival} />}
       </button>
 
       <p className="unwrap-hint">{phase === 0 ? 'tap to unwrap' : '…'}</p>

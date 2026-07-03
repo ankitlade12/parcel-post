@@ -1157,6 +1157,66 @@ button {
   cursor: pointer;
 }
 
+/* ==========================================================================
+   The street (community progression)
+   ========================================================================== */
+
+.street-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--paper-2);
+  border: 1px solid #e3d6c0;
+  border-radius: var(--r-md);
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--ink-soft);
+  margin-bottom: var(--gap);
+}
+
+.street-bar {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: #e6d9c2;
+  overflow: hidden;
+}
+
+.street-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--sage) 0%, var(--honey) 100%);
+  transition: width 0.6s ease;
+}
+
+.festival-banner {
+  background: linear-gradient(120deg, #fbf3df 0%, #f9e9c0 100%);
+  border: 1.5px solid var(--honey);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+  font-size: 14px;
+  color: var(--honey-deep);
+  margin-bottom: var(--gap);
+  animation: festival-glow 2.4s ease-in-out infinite;
+}
+
+.festival-badge {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--honey-deep);
+  background: #fbf3df;
+  border: 1.5px solid var(--honey);
+  border-radius: 999px;
+  padding: 5px 14px;
+  animation: festival-glow 2.4s ease-in-out infinite;
+}
+
+@keyframes festival-glow {
+  0%, 100% { box-shadow: 0 0 0 rgb(226 165 63 / 0%); }
+  50% { box-shadow: 0 0 14px rgb(226 165 63 / 45%); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

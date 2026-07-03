@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.0 — 2026-07-03
+
+Community pass — collective mechanics aimed at the rubric's "collective joy".
+
+- **The Street**: subreddit-wide parcel counter with shared milestones
+  (25 / 75 / 150 / 300 / 500 / 1000+), progress strip on the porch and wall
+- **Festival Days**: crossing a milestone schedules a festival for everyone tomorrow —
+  +30% trinket odds in the meadow, gold confetti on unwraps, celebratory banners
+- **Gratitude comments**: wall shares also post a warm comment on the hub post
+  (consent-gated, best-effort), so the demo post reads as a living thread
+- **Meadow weather**: the Phaser scene is tinted by the day's materials with drifting
+  ambient motes; all-gold on festivals
+- First live deploy: uploaded as `parcel-post`, playtesting on r/parcel_post_dev2;
+  install trigger hardened after a real transient failure (see 0.2.x fix)
+
 ## 0.2.0 — 2026-07-03
 
 Network-dynamics and polish pass after the deep design review.
