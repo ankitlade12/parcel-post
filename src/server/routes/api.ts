@@ -119,9 +119,13 @@ api.get('/state', async (c) => {
   const rotation = rotationFor(today);
 
   const bonusEligible = user.bonusPending;
+  const priorDoormat = bonusEligible ? await loadDoormat(userId) : null;
   let doormat = await ensureDoormat(userId, username, today, now, { allowBonus: bonusEligible });
-  let bonusParcelWaiting = bonusEligible && !doormat.opened;
-  if (bonusEligible) await updateUser(userId, { bonusPending: '0' });
+  // the bonus flag is only spent when a fresh parcel was actually delivered —
+  // otherwise it survives to a later visit instead of vanishing silently
+  const bonusDelivered = bonusEligible && doormat.giftId !== priorDoormat?.giftId;
+  let bonusParcelWaiting = bonusDelivered && !doormat.opened;
+  if (bonusDelivered) await updateUser(userId, { bonusPending: '0' });
 
   const [gathered, sends, playedBefore] = await Promise.all([
     loadGatherHaul(userId, today),
@@ -454,6 +458,10 @@ api.post('/send', async (c) => {
     bestStreak: advanced.bestStreak,
     lastSendDay: s.today,
     sentCount: s.user.sentCount + 1,
+    // sending proves presence — stamp the visit so your own parcel never shows up
+    // in your next "while you were away" recap
+    lastVisitAt: s.now,
+    lastVisitSeen: streetTotal,
     ...(firstEverSend ? { bonusPending: '1' } : {}),
   });
   const becamePenpal = chainLen >= 2 && !s.user.penpalBadge;
