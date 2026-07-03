@@ -1,0 +1,67 @@
+{
+  "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
+  "name": "parcel-post",
+  "permissions": {
+    "redis": true,
+    "reddit": {
+      "enable": true,
+      "scope": "user"
+    }
+  },
+  "post": {
+    "dir": "dist/client",
+    "entrypoints": {
+      "default": {
+        "inline": true,
+        "entry": "splash.html"
+      },
+      "game": {
+        "entry": "game.html"
+      }
+    }
+  },
+  "server": {
+    "dir": "dist/server",
+    "entry": "index.cjs"
+  },
+  "menu": {
+    "items": [
+      {
+        "label": "Parcel: create game post",
+        "description": "Create a new Parcel doormat post",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/post-create"
+      },
+      {
+        "label": "Parcel: restock Post Office",
+        "description": "Top up the seeded starter-gift queue",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/restock"
+      },
+      {
+        "label": "Parcel: toggle daily posts",
+        "description": "Turn the scheduled daily community post on/off",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/toggle-daily"
+      }
+    ]
+  },
+  "scheduler": {
+    "tasks": {
+      "daily": {
+        "endpoint": "/internal/scheduler/daily",
+        "cron": "0 0 * * *"
+      }
+    }
+  },
+  "triggers": {
+    "onAppInstall": "/internal/triggers/on-app-install"
+  },
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite build --watch"
+  }
+}
