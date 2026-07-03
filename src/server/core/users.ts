@@ -1,4 +1,4 @@
-import { redis } from '@devvit/web/server';
+import { redis, reddit } from '@devvit/web/server';
 import { tierForStreak } from '../../shared/catalog';
 import type { DateKey } from '../../shared/dates';
 import type { Profile } from '../../shared/types';
@@ -93,4 +93,26 @@ export async function updateUser(
 export async function isShadowThrottled(senderId: string): Promise<boolean> {
   const strikes = await redis.hGet(keys.user(senderId), 'strikes');
   return num(strikes) >= 2;
+}
+
+/** Reddit account age in ms, fetched once per user and cached in their record.
+ * Returns Infinity when the platform won't say (fail open — the report system is
+ * the backstop, and blocking real users on an API hiccup is worse). */
+export async function accountAgeMs(userId: string, now: number): Promise<number> {
+  const key = keys.user(userId);
+  const cached = await redis.hGet(key, 'accountCreatedAt');
+  if (cached) {
+    const createdAt = parseInt(cached, 10);
+    return Number.isFinite(createdAt) && createdAt > 0 ? now - createdAt : Infinity;
+  }
+  try {
+    const user = await reddit.getCurrentUser();
+    if (!user) return Infinity;
+    const createdAt = user.createdAt.getTime();
+    await redis.hSet(key, { accountCreatedAt: String(createdAt) });
+    return now - createdAt;
+  } catch (error) {
+    console.error('accountAgeMs failed (fail open):', error);
+    return Infinity;
+  }
 }

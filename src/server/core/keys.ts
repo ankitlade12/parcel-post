@@ -7,6 +7,7 @@ export const keys = {
   doormat: (userId: string) => `doormat:${userId}`,
   gather: (userId: string, day: string) => `gather:${userId}:${day}`,
   sends: (userId: string, day: string) => `sends:${userId}:${day}`,
+  deliveries: (userId: string, day: string) => `deliveries:${userId}:${day}`,
   recent: (userId: string) => `recent:${userId}`,
   outbox: (userId: string) => `outbox:${userId}`,
   inbox: (userId: string) => `inbox:${userId}`,

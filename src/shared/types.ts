@@ -7,6 +7,9 @@ import type { DateKey } from './dates';
 // Domain
 // ---------------------------------------------------------------------------
 
+/** Display name of the system sender/reactor. Never prefixed with `u/`. */
+export const POST_OFFICE_NAME = 'the Post Office';
+
 export type GiftStatus = 'queued' | 'delivered' | 'opened' | 'reported';
 
 /** What a sender chooses at the craft table. */
@@ -117,6 +120,7 @@ export type ErrorCode =
   | 'filter-rejected'
   | 'limit-reached'
   | 'sending-disabled'
+  | 'new-account'
   | 'internal';
 
 export type StateResponse = {

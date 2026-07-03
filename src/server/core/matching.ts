@@ -103,10 +103,21 @@ export async function ensureDoormat(
   await saveGift(gift);
   await writeDoormat(userId, gift.id, today);
   await redis.zAdd(keys.inbox(userId), { member: gift.id, score: now });
+  await redis.incrBy(keys.deliveries(userId, today), 1);
+  await redis.expire(keys.deliveries(userId, today), 60 * 60 * 48);
   if (gift.senderId) {
     await redis.hSet(keys.recent(userId), { [gift.senderId]: today });
   }
   return { giftId: gift.id, day: today, opened: false, reactedWith: '' };
+}
+
+export async function deliveriesToday(userId: string, today: DateKey): Promise<number> {
+  const raw = await redis.get(keys.deliveries(userId, today));
+  return raw ? parseInt(raw, 10) || 0 : 0;
+}
+
+export async function globalQueueDepth(): Promise<number> {
+  return await redis.zCard(keys.queueGlobal);
 }
 
 export function toWrappedParcel(gift: GiftRecord): WrappedParcel {

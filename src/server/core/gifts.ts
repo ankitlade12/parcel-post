@@ -7,12 +7,12 @@ import {
   WRAP_BY_ID,
 } from '../../shared/catalog';
 import type { DateKey } from '../../shared/dates';
-import { dayNumberOf } from '../../shared/dates';
 import { isValidDoodle } from '../../shared/doodle';
 import type { GiftContents, OpenedGift, GiftStatus } from '../../shared/types';
+import { POST_OFFICE_NAME } from '../../shared/types';
 import { keys } from './keys';
 
-export const POST_OFFICE_NAME = 'the Post Office';
+export { POST_OFFICE_NAME };
 
 export type GiftRecord = {
   id: string;
@@ -124,7 +124,7 @@ export async function loadGift(giftId: string): Promise<GiftRecord | null> {
   };
 }
 
-export function toOpenedGift(gift: GiftRecord, viewerId: string): OpenedGift {
+export function toOpenedGift(gift: GiftRecord, viewerId: string, dayNumber: number): OpenedGift {
   const fromPostOffice = gift.senderId === '';
   const opened: OpenedGift = {
     id: gift.id,
@@ -134,7 +134,7 @@ export function toOpenedGift(gift: GiftRecord, viewerId: string): OpenedGift {
     senderName: fromPostOffice ? POST_OFFICE_NAME : gift.senderName,
     fromPostOffice,
     day: gift.day,
-    dayNumber: dayNumberOf(gift.day),
+    dayNumber,
     materials: gift.materials,
     createdAt: gift.createdAt,
     canReply: !fromPostOffice && !gift.replied && gift.senderId !== viewerId,

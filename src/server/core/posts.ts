@@ -1,14 +1,27 @@
 import { context, reddit, redis } from '@devvit/web/server';
 import type { DateKey } from '../../shared/dates';
 import { rotationFor } from '../../shared/rotation';
+import { dayNumberFor } from './day';
 import { keys } from './keys';
 
 const FALLBACK_TEXT =
   'Parcel is an interactive gift exchange. Open this post on new Reddit (web or app) to unwrap what a stranger sent you.';
 
-/** The pinned hub post — the game's front door. */
+const HOW_TO_PLAY = [
+  '**How to play Parcel** — no instructions needed, but since you asked:',
+  '',
+  '1. Tap the parcel on the doormat and unwrap what a stranger made for you.',
+  '2. React (and thank them — they really do see it).',
+  '3. Gather today’s materials in the meadow, craft a little gift, and send it into the void.',
+  '',
+  'Come back tomorrow: a new parcel lands on your doormat, and you’ll see how yours was received. The best opens end up on the Gratitude Wall (💌 tab). Be kind — every gift here was made by a real person, on purpose.',
+].join('\n');
+
+/** The pinned hub post — the game's front door. Also leaves the how-to-play comment
+ * and distinguishes it when the app account has mod rights (best-effort). */
 export async function createHubPost(day: DateKey) {
   const rotation = rotationFor(day);
+  const dayNumber = await dayNumberFor(day, day);
   const post = await reddit.submitCustomPost({
     subredditName: context.subredditName,
     title: '🎁 Parcel — a stranger left something on your doormat',
@@ -16,20 +29,29 @@ export async function createHubPost(day: DateKey) {
     postData: {
       kind: 'hub',
       day: rotation.day,
-      dayNumber: rotation.dayNumber,
+      dayNumber,
       materials: rotation.materials.map((m) => m.id),
     },
     textFallback: { text: FALLBACK_TEXT },
   });
   await redis.hSet(keys.config, { hubPostId: post.id });
+
+  try {
+    const comment = await reddit.submitComment({ id: post.id, text: HOW_TO_PLAY });
+    await comment.distinguish(true);
+  } catch (error) {
+    console.error('how-to-play comment failed (non-fatal):', error);
+  }
+
   return post;
 }
 
 /** One community post per day: feed presence + a fresh entry point. */
 export async function createDailyPost(day: DateKey) {
   const rotation = rotationFor(day);
+  const dayNumber = await dayNumberFor(day, day);
   const names = rotation.materials.map((m) => `${m.emoji} ${m.name.toLowerCase()}`);
-  const title = `📮 Parcel Post — Day ${rotation.dayNumber}: ${names.slice(0, 2).join(' & ')} in the meadow today`;
+  const title = `📮 Parcel Post — Day ${dayNumber}: ${names.slice(0, 2).join(' & ')} in the meadow today`;
   return await reddit.submitCustomPost({
     subredditName: context.subredditName,
     title,
@@ -37,7 +59,7 @@ export async function createDailyPost(day: DateKey) {
     postData: {
       kind: 'daily',
       day: rotation.day,
-      dayNumber: rotation.dayNumber,
+      dayNumber,
       materials: rotation.materials.map((m) => m.id),
     },
     textFallback: { text: FALLBACK_TEXT },

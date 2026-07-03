@@ -4,6 +4,7 @@
 
 import { notifications, redis } from '@devvit/web/server';
 import type { T2, T3 } from '@devvit/web/shared';
+import { POST_OFFICE_NAME } from '../../shared/types';
 import { keys } from './keys';
 
 export async function setNotificationOptIn(userId: string, optIn: boolean): Promise<boolean> {
@@ -30,9 +31,10 @@ export async function notifyReaction(
       redis.hGet(keys.config, 'hubPostId'),
     ]);
     if (optIn !== '1' || !hubPostId) return;
+    const who = reactorName === POST_OFFICE_NAME ? 'The Post Office' : `u/${reactorName}`;
     await notifications.enqueue({
       title: '🎁 Your parcel landed!',
-      body: `u/${reactorName} opened it — ${reactionLabel}`,
+      body: `${who} opened it — ${reactionLabel}`,
       recipients: [
         {
           userId: senderId as T2,

@@ -34,6 +34,7 @@ import type {
   WallResponse,
 } from '../../shared/types';
 import { keys } from './../core/keys';
+import { dayNumberFor } from '../core/day';
 import {
   loadGift,
   newGiftId,
@@ -43,14 +44,17 @@ import {
   type GiftRecord,
 } from '../core/gifts';
 import {
+  deliveriesToday,
   ensureDoormat,
   enqueueGift,
+  globalQueueDepth,
   loadDoormat,
   quarantineGift,
   toWrappedParcel,
 } from '../core/matching';
 import { notifyReaction, setNotificationOptIn } from '../core/notify';
-import { loadUser, toProfile, updateUser, type UserRecord } from '../core/users';
+import { sweepStaleMail } from '../core/stale';
+import { accountAgeMs, loadUser, toProfile, updateUser, type UserRecord } from '../core/users';
 import { addWallEntry, listWall, removeWallEntriesForGift } from '../core/wall';
 
 export const api = new Hono();
@@ -92,6 +96,11 @@ async function sendsToday(userId: string, today: string): Promise<number> {
 
 // ---------------------------------------------------------------------------
 
+/** Queue depth beyond which finished players get a second daily parcel, so surplus
+ * gifts don't go stale while eager players wish for more. */
+const SURPLUS_QUEUE_DEPTH = 12;
+const MAX_DELIVERIES_PER_DAY = 2;
+
 api.get('/state', async (c) => {
   const s = await session();
   if (!s) return c.json(err('unauthenticated', 'Log in to Reddit to open your parcel.'), 401);
@@ -100,12 +109,9 @@ api.get('/state', async (c) => {
   const rotation = rotationFor(today);
 
   const bonusEligible = user.bonusPending;
-  const doormat = await ensureDoormat(userId, username, today, now, { allowBonus: bonusEligible });
-  const bonusParcelWaiting = bonusEligible && !doormat.opened;
+  let doormat = await ensureDoormat(userId, username, today, now, { allowBonus: bonusEligible });
+  let bonusParcelWaiting = bonusEligible && !doormat.opened;
   if (bonusEligible) await updateUser(userId, { bonusPending: '0' });
-
-  const gift = await loadGift(doormat.giftId);
-  if (!gift) return c.json(err('internal', 'The doormat lost its parcel. Refresh?'), 500);
 
   const [gathered, sends, playedBefore] = await Promise.all([
     loadGatherHaul(userId, today),
@@ -113,10 +119,37 @@ api.get('/state', async (c) => {
     redis.get(`gatherPlayed:${userId}`),
   ]);
 
+  // surplus draining: the queue is deep and this player finished today's loop
+  if (!bonusParcelWaiting && doormat.opened && doormat.reactedWith && sends > 0) {
+    const [depth, delivered] = await Promise.all([
+      globalQueueDepth(),
+      deliveriesToday(userId, today),
+    ]);
+    if (depth > SURPLUS_QUEUE_DEPTH && delivered < MAX_DELIVERIES_PER_DAY) {
+      doormat = await ensureDoormat(userId, username, today, now, { allowBonus: true });
+      bonusParcelWaiting = !doormat.opened;
+    }
+  }
+
+  // trickle: give the Post Office a chance to open one piece of stale mail
+  try {
+    await sweepStaleMail(now, 1);
+  } catch (error) {
+    console.error('stale sweep (trickle) failed:', error);
+  }
+
+  const gift = await loadGift(doormat.giftId);
+  if (!gift) return c.json(err('internal', 'The doormat lost its parcel. Refresh?'), 500);
+
+  const [todayNumber, giftDayNumber] = await Promise.all([
+    dayNumberFor(today, today),
+    dayNumberFor(gift.day, today),
+  ]);
+
   const response: StateResponse = {
     today: {
       day: rotation.day,
-      dayNumber: rotation.dayNumber,
+      dayNumber: todayNumber,
       materialIds: rotation.materials.map((m) => m.id),
       featuredWrapId: rotation.featuredWrap.id,
     },
@@ -124,7 +157,7 @@ api.get('/state', async (c) => {
     doormat: {
       parcel: toWrappedParcel(gift),
       opened: doormat.opened,
-      ...(doormat.opened ? { gift: toOpenedGift(gift, userId) } : {}),
+      ...(doormat.opened ? { gift: toOpenedGift(gift, userId, giftDayNumber) } : {}),
       ...(doormat.reactedWith ? { reactedWith: doormat.reactedWith } : {}),
     },
     gathered,
@@ -166,7 +199,8 @@ api.post('/open', async (c) => {
       if (gift.senderId) await updateUser(gift.senderId, { penpalBadge: '1' });
     }
   }
-  const response: OpenResponse = { gift: toOpenedGift(gift, s.userId) };
+  const giftDayNumber = await dayNumberFor(gift.day, s.today);
+  const response: OpenResponse = { gift: toOpenedGift(gift, s.userId, giftDayNumber) };
   return c.json(response);
 });
 
@@ -286,6 +320,20 @@ api.post('/send', async (c) => {
   const validated = validateContents(body.contents, profile.tier);
   if (!validated.ok) return c.json(err('bad-request', validated.message), 400);
   const contents = validated.contents;
+
+  // brand-new accounts ship classic parcels only — free text unlocks after a day
+  if (contents.doodle !== undefined || (contents.note !== undefined && contents.note.trim() !== '')) {
+    const age = await accountAgeMs(s.userId, s.now);
+    if (age < 24 * 60 * 60 * 1000) {
+      return c.json(
+        err(
+          'new-account',
+          'Fresh accounts send classic parcels on day one — doodles and notes unlock after 24 hours. Your wrapping still says plenty.'
+        ),
+        403
+      );
+    }
+  }
 
   // note passes the filter or the parcel doesn't ship
   if (contents.note !== undefined && contents.note.trim() !== '') {

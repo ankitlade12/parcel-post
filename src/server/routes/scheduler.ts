@@ -4,6 +4,7 @@ import { dateKeyOf } from '../../shared/dates';
 import { keys } from '../core/keys';
 import { createDailyPost, isDailyPostEnabled } from '../core/posts';
 import { postOfficeStockCount, restockPostOffice } from '../core/seeds';
+import { sweepStaleMail } from '../core/stale';
 
 export const scheduler = new Hono();
 
@@ -22,6 +23,13 @@ scheduler.post('/daily', async (c) => {
     }
   } catch (error) {
     console.error('daily post failed (continuing):', error);
+  }
+
+  try {
+    const opened = await sweepStaleMail(now, 25);
+    if (opened > 0) console.log(`Post Office opened ${opened} stale parcels`);
+  } catch (error) {
+    console.error('stale sweep failed (continuing):', error);
   }
 
   try {
