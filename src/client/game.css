@@ -577,6 +577,38 @@ button {
   50% { transform: rotate(2.4deg) translateX(1px); }
 }
 
+/* the inside of the box — visible only once opened */
+.pbox-inner {
+  position: absolute;
+  inset: 18% 0 0 0;
+  border-radius: 7%;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.4s ease 0.25s;
+  pointer-events: none;
+}
+
+.pbox-inner::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 55% 0;
+  background: linear-gradient(180deg, rgb(0 0 0 / 38%) 0%, rgb(0 0 0 / 10%) 100%);
+}
+
+.pbox-inner .tissue {
+  position: absolute;
+  top: 6%;
+  width: 34%;
+  height: 40%;
+  background: var(--cream);
+  opacity: 0.95;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.pbox-inner .t1 { left: 4%; transform: rotate(-7deg); }
+.pbox-inner .t2 { left: 33%; top: 2%; transform: rotate(3deg); background: #f6e7d4; }
+.pbox-inner .t3 { right: 5%; transform: rotate(8deg); }
+
 /* unwrap phases */
 .pbox.unwrap-1 .pbox-bow { transform: translateX(-50%) scale(0); opacity: 0; }
 
@@ -584,10 +616,20 @@ button {
 .pbox.unwrap-2 .pbox-ribbon-h { transform: translateX(60%); opacity: 0; }
 .pbox.unwrap-2 .pbox-bow { transform: translateX(-50%) scale(0); opacity: 0; }
 
-.pbox.unwrap-3 .pbox-lid {
-  transform: translateY(calc(var(--pb-size) * -0.7)) rotate(-14deg);
-  opacity: 0;
+/* opened: the wrap is off (bare cardboard), the wrapped lid rests tilted behind,
+   tissue paper peeks out of the interior */
+.pbox.unwrap-3 .pbox-body {
+  background-color: var(--box-c);
+  background-image: none;
 }
+
+.pbox.unwrap-3 .pbox-lid {
+  transform: translate(-32%, calc(var(--pb-size) * -0.34)) rotate(-17deg);
+  box-shadow: 0 3px 6px rgb(0 0 0 / 22%);
+}
+
+.pbox.unwrap-3 .pbox-inner { opacity: 1; }
+
 .pbox.unwrap-3 .pbox-ribbon-v, .pbox.unwrap-3 .pbox-ribbon-h, .pbox.unwrap-3 .pbox-bow { opacity: 0; }
 
 /* ==========================================================================
@@ -664,6 +706,7 @@ button {
   flex-direction: column;
   align-items: center;
   gap: 12px;
+  padding-top: 34px; /* headroom for the opened lid resting behind the box */
   animation: rise-in 0.6s cubic-bezier(0.22, 1.2, 0.36, 1);
 }
 

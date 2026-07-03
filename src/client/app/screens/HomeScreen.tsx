@@ -124,7 +124,7 @@ export function HomeScreen({ state, onCraft, onReported, onError }: Props) {
             box={gift.box}
             wrap={gift.wrap}
             ribbon={gift.ribbon}
-            size={104}
+            size={120}
             phase={3}
           />
           <span className="gift-tag">

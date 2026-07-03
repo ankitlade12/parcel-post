@@ -49,6 +49,11 @@ export function ParcelBox({
   return (
     <div className={`pbox pat-${wrapDef?.pattern ?? 'plain'}${phaseClass}`} style={style}>
       <div className="pbox-body" />
+      <div className="pbox-inner" aria-hidden="true">
+        <span className="tissue t1" />
+        <span className="tissue t2" />
+        <span className="tissue t3" />
+      </div>
       <div className="pbox-lid" />
       <div className="pbox-ribbon-v" />
       <div className="pbox-ribbon-h" />
