@@ -38,6 +38,20 @@ loved and you've started a pen-pal chain.
 Nobody's doormat is ever empty: on cold days **the Post Office** — a stock of hand-packed
 starter gifts — fills in for the strangers.
 
+## Screenshots
+
+| The doormat, in your feed | Shake it — then unwrap |
+| :---: | :---: |
+| ![The in-feed splash: a wrapped parcel on a doormat at dusk](docs/screenshots/splash.png) | ![A wrapped parcel with stamp and postmark waiting to be opened](docs/screenshots/unwrap.png) |
+
+| **The reveal** | **The meadow (Phaser)** |
+| :---: | :---: |
+| ![An opened box with tissue paper, a pixel doodle, and a taped note](docs/screenshots/reveal.png) | ![The gather minigame: materials drifting down a green meadow](docs/screenshots/gather.png) |
+
+| **The craft table** | **The Gratitude Wall** |
+| :---: | :---: |
+| ![Choosing wrap, ribbon, doodle and note for a parcel](docs/screenshots/craft.png) | ![A public feed of opened gifts, doodles and thank-you notes](docs/screenshots/wall.png) |
+
 ## The loop
 
 ```mermaid

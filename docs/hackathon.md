@@ -23,14 +23,17 @@ here — flagged with ⚠️.
 
 ## Submission package checklist
 
-- [ ] App listing link — `developers.reddit.com/apps/parcel-post` (upload ≠ publish; upload is enough)
-- [ ] Demo links — public subreddit (r/PlayParcel) **and** a post running the game
-- [ ] Devpost text description — features + functionality, in English
-- [ ] Demo video — **< 1 min**, public/unlisted YouTube, real gameplay footage only
-- [ ] `README.md` in repo root — game description + how to play (already required by rules; this repo ships it)
-- [ ] Everything shown in the video works in the live post (functionality rule)
-- [ ] Optional: developer feedback survey (Feedback Award) — keep notes in [feedback-notes.md](feedback-notes.md) as friction appears
+- [x] App listing link — `developers.reddit.com/apps/parcel-post` (uploaded July 3, live on the account)
+- [ ] Demo links — public subreddit (**r/PlayParcel — create at reddit.com/subreddits/create, then install the app there**) and the pinned hub post
+- [x] Devpost text description — final draft ready to paste in [submission.md](submission.md)
+- [ ] Demo video — **< 1 min**, YouTube; shot list + narration in [submission.md](submission.md)
+- [x] `README.md` in repo root — how to play + 8 real app screenshots (docs/screenshots/)
+- [ ] Everything shown in the video works in the live post (verify on r/PlayParcel, logged out, desktop + phone)
+- [ ] Optional: developer feedback survey — 5 concrete entries already logged in [feedback-notes.md](feedback-notes.md)
 - [ ] Optional: be visibly helpful in the Devvit Discord (Helper Award is nominated, not self-submitted)
+
+Dev-side status: playtest live on r/parcel_post_dev2 · 59 automated tests incl. a
+multi-user multi-day E2E suite · CI green.
 
 ## Video script (48 seconds)
 

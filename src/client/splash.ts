@@ -8,11 +8,16 @@ openBtn.addEventListener('click', (e) => {
   void requestExpandedMode(e, 'game');
 });
 
-// Date flavor from postData — no fetch, the splash must render instantly.
+// Date flavor from postData — no fetch, the splash must render instantly. Guarded:
+// outside the Devvit webview (local previews, screenshots) context is absent and the
+// static scene must still stand on its own.
 function init(): void {
-  const data = context.postData as
-    | { kind?: string; dayNumber?: number; materials?: string[] }
-    | undefined;
+  let data: { kind?: string; dayNumber?: number; materials?: string[] } | undefined;
+  try {
+    data = context.postData as typeof data;
+  } catch {
+    return;
+  }
   if (!data?.materials?.length) return;
   const emoji = data.materials
     .map((id) => MATERIAL_BY_ID.get(id)?.emoji)
