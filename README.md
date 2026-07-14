@@ -242,15 +242,14 @@ parcel-post/
 │   └── shared/                  # Domain types, catalog, rotation, filters, codecs
 ├── docs/
 │   ├── architecture.md          # Redis schema, delivery, server surfaces
-│   ├── design.md                # Product loop, safety, progression, art direction
 │   └── screenshots/             # Product walkthrough media
 ├── devvit.json                  # Devvit app definition
 ├── vite.config.ts               # Client/server build
 └── package.json                 # Commands and dependency contract
 ```
 
-For deeper implementation details, see [Game Design](docs/design.md),
-[Architecture](docs/architecture.md), and the [Changelog](CHANGELOG.md).
+For deeper implementation details, see [Architecture](docs/architecture.md) and the
+[Changelog](CHANGELOG.md).
 
 ## License
 
