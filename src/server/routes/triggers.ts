@@ -1,15 +1,22 @@
 import { Hono } from 'hono';
-import type { TriggerResponse } from '@devvit/web/shared';
+import type {
+  OnCommentDeleteRequest,
+  OnPostDeleteRequest,
+  TriggerResponse,
+} from '@devvit/web/shared';
 import { redis } from '@devvit/web/server';
 import { dateKeyOf } from '../../shared/dates';
 import { keys } from '../core/keys';
 import { createHubPost } from '../core/posts';
 import { restockPostOffice } from '../core/seeds';
+import { listWall, removeWallEntriesForGift } from '../core/wall';
 
 export const triggers = new Hono();
 
 const describe = (error: unknown): string =>
   error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+
+const success = (message: string): TriggerResponse => ({ status: 'success', message });
 
 /** First install: stock the Post Office and put up the hub post. Every step is
  * individually best-effort and the trigger ALWAYS reports success — a hiccup here
@@ -52,4 +59,43 @@ triggers.post('/on-app-install', async (c) => {
     },
     200
   );
+});
+
+/** A receiver can delete the Reddit comment created by their explicit Wall-share action.
+ * Mirror that choice back into Parcel so deleted content never remains public in-app. */
+triggers.post('/on-comment-delete', async (c) => {
+  const event = await c.req.json<OnCommentDeleteRequest>().catch(() => null);
+  if (!event?.commentId) return c.json(success('No comment id supplied; nothing to remove'), 200);
+
+  const entries = await listWall();
+  for (const entry of entries) {
+    const reactionKey = keys.reaction(entry.id);
+    const commentId = await redis.hGet(reactionKey, 'wallCommentId');
+    if (commentId !== event.commentId) continue;
+    await removeWallEntriesForGift(entry.id);
+    await redis.hSet(reactionKey, { sharedToWall: '0', wallCommentId: '' });
+  }
+
+  return c.json(success('Deleted comment removed from Parcel public shares'), 200);
+});
+
+/** Deleting the hub post also deletes its comment thread. Remove every public mirror and
+ * clear the stored post reference; private parcel/reaction history remains unaffected. */
+triggers.post('/on-post-delete', async (c) => {
+  const event = await c.req.json<OnPostDeleteRequest>().catch(() => null);
+  if (!event?.postId) return c.json(success('No post id supplied; nothing to remove'), 200);
+
+  const hubPostId = await redis.hGet(keys.config, 'hubPostId');
+  if (hubPostId !== event.postId) {
+    return c.json(success('Deleted post was not the Parcel hub'), 200);
+  }
+
+  const entries = await listWall();
+  for (const entry of entries) {
+    await removeWallEntriesForGift(entry.id);
+    await redis.hSet(keys.reaction(entry.id), { sharedToWall: '0', wallCommentId: '' });
+  }
+  await redis.hSet(keys.config, { hubPostId: '' });
+
+  return c.json(success('Deleted hub post and its public shares removed from Parcel'), 200);
 });

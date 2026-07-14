@@ -325,6 +325,49 @@ describe('privacy controls', () => {
   });
 });
 
+describe('Reddit deletion triggers', () => {
+  it('removes a public Wall mirror when its Reddit comment is deleted', async () => {
+    await triggers.request('/on-app-install', { method: 'POST' });
+    await fullLoop('t2_alice', 'alice', { share: false });
+    actAs('t2_bob', 'bob');
+    const state = (await GET<StateResponse>('/state')).body;
+    const giftId = state.doormat.parcel.giftId;
+    await POST('/open', { giftId });
+    await POST('/react', { giftId, emoji: 'loved' });
+    await POST('/wall/share', { giftId });
+    const commentId = await redis.hGet(`reaction:${giftId}`, 'wallCommentId');
+    expect(commentId).toBeTruthy();
+
+    const response = await triggers.request('/on-comment-delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'CommentDelete', commentId }),
+    });
+    expect(response.status).toBe(200);
+    expect((await GET<WallResponse>('/wall')).body.entries.some((entry) => entry.id === giftId)).toBe(
+      false
+    );
+    expect(await redis.hGet(`reaction:${giftId}`, 'sharedToWall')).toBe('0');
+  });
+
+  it('clears public mirrors and the reference when the hub post is deleted', async () => {
+    await triggers.request('/on-app-install', { method: 'POST' });
+    const hubPostId = await redis.hGet('config', 'hubPostId');
+    expect(hubPostId).toBeTruthy();
+    await fullLoop('t2_alice', 'alice', { share: true });
+    expect((await GET<WallResponse>('/wall')).body.entries.length).toBeGreaterThan(0);
+
+    const response = await triggers.request('/on-post-delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'PostDelete', postId: hubPostId }),
+    });
+    expect(response.status).toBe(200);
+    expect((await GET<WallResponse>('/wall')).body.entries).toEqual([]);
+    expect(await redis.hGet('config', 'hubPostId')).toBe('');
+  });
+});
+
 describe('pen pals', () => {
   it('routes replies directly and grants the badge three gifts deep', async () => {
     const { send: _ } = await fullLoop('t2_alice', 'alice', { note: 'hello out there' });

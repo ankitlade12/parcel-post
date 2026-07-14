@@ -46,15 +46,19 @@ on Devvit Redis — queues are sorted sets scored by enqueue time.
 
 | Key | Type | Holds |
 | --- | --- | --- |
-| `user:{userId}` | hash | streak, lastSendDate, sentCount, strikes, sendsToday:{date}, notifOptIn, penpalBadge |
+| `user:{userId}` | hash | username, streaks, counts, strikes, notification choice, pen-pal badge, visit/reaction markers |
 | `gift:{giftId}` | hash | sender identity, box/wrap/ribbon, gathered-material seal, trinket, doodle, note, day, status, wall consent, reply routing |
 | `queue:global` | zset | giftIds awaiting delivery, score = enqueue ms |
 | `queue:direct:{userId}` | zset | pen-pal gifts addressed to a specific user (drained before global) |
 | `doormat:{userId}` | hash | giftId, date, opened — today's incoming parcel |
 | `recent:{userId}` | hash | senderId → lastDeliveredDate (repeat-pair guard, 7 days) |
-| `reaction:{giftId}` | hash | emoji, note, reactorName, at |
+| `reaction:{giftId}` | hash | emoji, note, reactorName, timestamp, public-share state, mirrored comment ID |
 | `outbox:{userId}` | zset | giftIds this user sent (mailbox / "My parcels") |
+| `inbox:{userId}` | zset | giftIds delivered to this user |
 | `shelf:{userId}` | zset | trinketIds collected |
+| `gather:{userId}:{date}` | hash | verified material counts, score, and visible trinket reward |
+| `sends:{userId}:{date}` | string | atomic per-day send counter |
+| `deliveries:{userId}:{date}` | string | per-day delivery counter |
 | `wall` | zset | wall entries as small JSON members, score = ms; capped to 200 via `zRemRangeByRank` |
 | `po:stock` | zset | Post Office seed giftIds |
 | `stats:global` | hash | counters (sent, opened, reported) |
@@ -104,8 +108,10 @@ separate from reacting. Every handler revalidates input server-side (filter, cat
 ids, gathered seals, doodle size, daily caps) — the client is untrusted.
 
 Internal: `POST /internal/menu/post-create`, `POST /internal/menu/restock`,
-`POST /internal/menu/toggle-daily`, `POST /internal/scheduler/daily`,
-`POST /internal/triggers/on-app-install` (creates the hub post, seeds the Post Office).
+`POST /internal/menu/toggle-daily`, `POST /internal/menu/street-report`,
+`POST /internal/scheduler/daily`,
+`POST /internal/triggers/on-app-install` (creates the hub post, seeds the Post Office),
+plus comment/post deletion triggers that remove public mirrors and stale post references.
 
 ## Notifications
 

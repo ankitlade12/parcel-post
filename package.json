@@ -10,7 +10,7 @@
     "check": "npm run type-check && npm run lint && npm run test -- --run && npm run build",
     "deploy": "npm run check && devvit upload",
     "dev": "devvit playtest",
-    "launch": "npm run deploy && devvit publish",
+    "launch": "npm run check && devvit publish",
     "lint": "eslint 'src/**/*.{ts,tsx}'",
     "login": "devvit login",
     "prettier": "prettier --write .",

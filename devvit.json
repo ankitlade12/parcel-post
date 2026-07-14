@@ -65,7 +65,9 @@
     }
   },
   "triggers": {
-    "onAppInstall": "/internal/triggers/on-app-install"
+    "onAppInstall": "/internal/triggers/on-app-install",
+    "onCommentDelete": "/internal/triggers/on-comment-delete",
+    "onPostDelete": "/internal/triggers/on-post-delete"
   },
   "scripts": {
     "build": "vite build",

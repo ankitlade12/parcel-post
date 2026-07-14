@@ -16,9 +16,11 @@ Judging pass — Gather now changes the gift, public UGC is explicit and removab
   every Wall entry is reportable and reports immediately hide/action the content
 - **Privacy**: self-service data deletion scrubs authored notes/doodles, public
   mirrors, queued mail, identity, profile, shelf, and history
+- **Reddit deletion sync**: deleting a shared comment or hub post now removes the
+  corresponding public Wall data through Devvit deletion triggers
 - **First-day clarity**: the craft table explains the 24-hour UGC gate before a new
   account spends time drawing; daily reset time renders in the player's timezone
-- E2E suite expanded to 62 tests; type-check, lint, tests, and production build pass
+- E2E suite expanded to 64 tests; type-check, lint, tests, and production build pass
 
 ## 0.5.0 — 2026-07-03
 
@@ -30,8 +32,8 @@ The payoff pass — the sender's half of the loop gets its moment.
 - **Invite a friend**: native share sheet from the send-off screen (link to the post)
 - **Mod street report**: one menu tap shows sent/opened counts, queue depth, Post
   Office stock, review queue, and wall size — health monitoring for judging week
-- **Submission package**: ready-to-paste Devpost description and a 48-second video
-  shot list in docs/submission.md
+- **Submission package**: prepared the Devpost narrative and a 48-second product demo
+  sequence
 - E2E suite extended to cover the payoff flow (59 tests)
 
 ## 0.4.0 — 2026-07-03

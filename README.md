@@ -1,140 +1,263 @@
-# 🎁 Parcel
+# Parcel — A Daily Gift Exchange on Reddit
 
-**A daily gift exchange between strangers, played inside a Reddit post.**
+[![Node.js 22+](https://img.shields.io/badge/Node.js-22+-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6.svg?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Devvit Web](https://img.shields.io/badge/Devvit-Web-FF4500.svg?logo=reddit&logoColor=white)](https://developers.reddit.com/)
+[![Phaser 4](https://img.shields.io/badge/Phaser-4-8A2BE2.svg)](https://phaser.io/)
+[![CI](https://github.com/ankitlade12/parcel-post/actions/workflows/ci.yml/badge.svg)](https://github.com/ankitlade12/parcel-post/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-64%20passing-brightgreen.svg)](#reproducible-testing)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Craft a small gift — wrap it, doodle on it, tuck in a trinket, write a note. Send it into
-the void. Tomorrow, a stranger opens it somewhere on Reddit… and whatever a stranger made
-lands on *your* doormat.
+> **Open one handmade surprise. Send one back. Parcel turns Reddit into a daily gift exchange between strangers.**
 
-Parcel is a spiritual successor to [Redditgifts](https://en.wikipedia.org/wiki/Redditgifts) —
-the gift exchange Reddit ran for twelve years and sunset in 2021 — reborn as a tiny daily
-ritual, built on **Devvit Web** with **React**, **Phaser 4**, and **Redis**.
+Parcel is a social game played entirely inside a Reddit post. Every day, a wrapped gift
+waits on the player's doormat. They unwrap what another redditor made, send a private
+reaction, gather materials in a fast Phaser meadow, and craft the next parcel for someone
+else.
 
-> Built for Reddit's [Games with a Hook](https://redditgameswithahook.devpost.com) hackathon
-> (June 17 – July 15, 2026).
+The return hook works in both directions: come back to see what arrived for you and how
+your own parcel landed. Streaks, collectibles, pen-pal chains, community milestones,
+Festival Days, daily posts, and opt-in notifications turn a small act of generosity into
+an ongoing community ritual.
 
----
+Parcel is inspired by the human connection of
+[Redditgifts](https://en.wikipedia.org/wiki/Redditgifts), redesigned as a lightweight,
+safe, daily experience for Reddit's Developer Platform.
 
-## How to play
+## Quick Highlights
 
-You need zero instructions — that's the point — but here's the loop:
+- **Complete Daily Loop** — open, react, gather, craft, send, deliver, and return for the response
+- **Phaser-Powered Gather** — procedural materials, particles, wind, sound, a responsive basket, and five-catch Postal Sweeps
+- **Gathered Gifts** — what a player catches becomes the handmade postage seal on the parcel another person receives
+- **Bidirectional Anticipation** — every visit can reveal both a new gift and the reaction to one previously sent
+- **Community Progression** — shared Street milestones trigger synchronized Festival Days for the whole subreddit
+- **Reddit-Native UGC** — doodles, notes, reactions, wrapping choices, comments, and achievement flair
+- **Truthful Social Design** — Post Office activity is labeled, visible catches are always awarded, and reactions remain private by default
+- **Launch-Ready Safety** — filtering, consent, reporting, moderation routing, share removal, and self-service data deletion
 
-1. **Open** 📬 — a wrapped parcel sits on your doormat. Tap it: the bow pulls, the ribbons
-   slide, the lid pops, confetti. Someone made this for you on purpose.
-2. **React** 💛 — pick one of five reactions, optionally write a thank-you note. The sender
-   sees it (and can get a push notification the moment it happens).
-3. **Gather** 🧺 — a fast 24-second minigame in the meadow. Today's four materials drift
-   down; chain five catches for a Postal Sweep that bends nearby finds into your basket.
-   Somewhere in there, a golden trinket falls. Catch it and it is yours—always. Skippable
-   after your first run, but skipping never finds trinkets.
-4. **Craft** 🎨 — turn one gathered material into the parcel's handmade postage seal,
-   then choose a box, paper, ribbon, trinket, 32×32 doodle, and short note. Pre-assembled
-   so even the laziest visitor can hit Send in one tap.
-5. **Send** 🌙 — your parcel flies into the night sky and joins the queue. It lands on a
-   random stranger's doormat.
+## Live Surfaces
 
-**The hook is bidirectional:** you come back tomorrow to open a new parcel *and* to see how
-yours landed. Streaks unlock rarer wrapping (cosmetic only, forever). Reply to a gift you
-loved and you've started a pen-pal chain.
+| Surface | URL | Purpose |
+|---|---|---|
+| **App listing** | [developers.reddit.com/apps/parcel-post](https://developers.reddit.com/apps/parcel-post) | Devvit application page |
+| **Playtest community** | [r/parcel_post_dev2](https://www.reddit.com/r/parcel_post_dev2/) | Current installed test build |
+| **Source** | [github.com/ankitlade12/parcel-post](https://github.com/ankitlade12/parcel-post) | Code, CI, tests, and documentation |
 
-Nobody's doormat is ever empty: on cold days **the Post Office** — a stock of hand-packed
-starter gifts — fills in for the strangers.
+The playable experience lives in a Parcel custom post. Open a game post in the community
+and choose **Launch App**.
 
-## Screenshots
+## How to Play
 
-| The doormat, in your feed | Shake it — then unwrap |
-| :---: | :---: |
-| ![The in-feed splash: a wrapped parcel on a doormat at dusk](docs/screenshots/splash.png) | ![A wrapped parcel with stamp and postmark waiting to be opened](docs/screenshots/unwrap.png) |
+1. **Open** 📬 — hold the parcel to shake it, then release to pull the bow, slide the ribbons, lift the lid, and reveal what a stranger made.
+2. **React** 💛 — choose one of five reactions and optionally add a private thank-you note for the sender.
+3. **Gather** 🧺 — play a 24-second Phaser round. Chain five catches to trigger a Postal Sweep; catch a visible golden trinket and it is yours.
+4. **Craft** 🎨 — choose a box, paper, ribbon, gathered-material postage seal, trinket, 32×32 doodle, and short note.
+5. **Send** 🌙 — place the parcel into the stranger queue or send it directly back as the next link in a pen-pal chain.
 
-| **The reveal** | **The meadow (Phaser)** |
-| :---: | :---: |
-| ![An opened box with tissue paper, a pixel doodle, and a taped note](docs/screenshots/reveal.png) | ![The gather minigame: materials drifting down a green meadow](docs/screenshots/gather.png) |
+The first completed send unlocks a same-session bonus delivery so a new player sees the
+product promise immediately. After that, the doormat refills on the daily cycle.
 
-| **The craft table** | **The Gratitude Wall** |
-| :---: | :---: |
-| ![Choosing wrap, ribbon, doodle and note for a parcel](docs/screenshots/craft.png) | ![A public feed of opened gifts, doodles and thank-you notes](docs/screenshots/wall.png) |
+## Product Walkthrough
 
-## The loop
+| In-feed doormat | Hold, shake, and unwrap |
+|:---:|:---:|
+| ![Parcel doormat in the Reddit feed](docs/screenshots/splash.png) | ![Wrapped parcel ready to open](docs/screenshots/unwrap.png) |
+
+| The reveal | Phaser Gather meadow |
+|:---:|:---:|
+| ![Opened gift with a doodle and note](docs/screenshots/reveal.png) | ![Materials falling in the Gather meadow](docs/screenshots/gather.png) |
+
+| Craft table | Gratitude Wall |
+|:---:|:---:|
+| ![Parcel crafting controls](docs/screenshots/craft.png) | ![Public Gratitude Wall](docs/screenshots/wall.png) |
+
+## Architecture Overview
 
 ```mermaid
 flowchart LR
-    A[📬 Open<br/>today's parcel] --> B[💛 React<br/>thanks + note]
-    B --> C[🧺 Gather<br/>Phaser minigame]
-    C --> D[🎨 Craft<br/>wrap · doodle · note]
-    D --> E[🌙 Send<br/>into the void]
-    E -.->|lands on a stranger's doormat| A
-    E -.->|their reaction, your mailbox 🔔| A
+    FEED[Reddit feed post] --> SPLASH[Inline doormat]
+    SPLASH --> APP[Expanded React app]
+    APP --> OPEN[Open + react]
+    APP --> GAME[Lazy-loaded Phaser Gather]
+    GAME --> CRAFT[Craft parcel]
+    CRAFT --> API[Hono API]
+    OPEN --> API
+    API --> REDIS[(Devvit Redis)]
+    API --> REDDIT[Reddit posts, comments, and flair]
+    API --> PUSH[Opt-in notifications]
+    SCHED[Devvit Scheduler] --> API
+    REDIS --> MATCH[Direct queue → stranger queue → Post Office]
+    MATCH --> APP
 ```
 
-## Features
+The client and server share one typed domain contract. The client predicts validation for
+fast feedback, while the server independently validates every ID, note, doodle, gathered
+material, daily limit, reply target, and trinket attachment.
 
-| | |
-| --- | --- |
-| **Daily rotation** | Four of ~20 materials rotate each UTC day, derived purely from the date — every gift is stamped as a little time capsule ("crafted on a 🌲🍯 kind of day"). |
-| **Trinkets** | 15 collectibles in 3 rarities, found only by playing. Received trinkets live on your shelf. |
-| **Streaks** | 3 / 7 / 14 / 30-day sending streaks unlock cosmetic wrap tiers. No purchases, no pay-to-win. |
-| **Pen pals** | "Send one back" turns an exchange into a chain; 3+ deep earns the pen-pal badge for both. |
-| **Gratitude Wall** | A public feed of opened gifts — doodles, reactions, thank-you snippets. Reactions stay private by default; the receiver publishes separately and either participant can remove the share. Every entry is reportable. |
-| **Push notifications** | Opt-in, one kind only: *"your parcel was opened — they loved it."* Deep-links back to the post. |
-| **A queue that never lies** | If nobody claims your gift within 48 h, the Post Office opens it itself and leaves a labeled reaction — every sender's loop closes, no fake humans. When the queue runs deep, players who finished today's loop get a second parcel. |
-| **The Street & Festival Days** | Every parcel anyone sends counts toward community milestones. Crossing one throws a Festival Day for the whole subreddit: golden trinkets, gold confetti, a meadow dressed in gold. Wall shares also land as warm comments on the game post, so the thread itself is alive. |
-| **Safety by design** | Notes pass a link/contact/profanity filter on both client and server; every parcel has one-tap report; two strikes shadow-route a sender's gifts to review; the doodle canvas is deliberately tiny and fixed-palette. |
-| **Privacy controls** | Players can remove their Wall shares or delete all Parcel data; authored notes/doodles and public mirrors are scrubbed, queued gifts withdrawn, and identity removed from history. |
+### Tech Stack
 
-## Development
+| Layer | Technology | Purpose |
+|---|---|---|
+| **Reddit surface** | Devvit Web custom posts | Inline feed entry and expanded game experience |
+| **Client** | React 19 + TypeScript | Navigation, unwrap, craft, Wall, Shelf, and state flows |
+| **Game engine** | Phaser 4 | Procedural Gather scene, movement, particles, sound, and Postal Sweep |
+| **Server** | Hono on Devvit | API routes, validation, matching, moderation, and progression |
+| **Persistence** | Devvit Redis | Profiles, queues, parcels, reactions, collections, and community state |
+| **Platform APIs** | Reddit API, Scheduler, Notifications | Posts, comments, flair, daily events, and reaction alerts |
+| **Build** | Vite 8 | Separate client/server output and lazy Phaser chunk |
+| **Quality** | Vitest, ESLint, TypeScript | Multi-user E2E coverage and production gates |
 
-**Prereqs:** Node ≥ 22.2, a Reddit account connected at
-[developers.reddit.com](https://developers.reddit.com), and a test subreddit you moderate.
+## Core Product Systems
+
+### Daily Retention
+
+- Four materials and a featured paper rotate deterministically each UTC day.
+- Sending streaks unlock cosmetic tiers at 3, 7, 14, and 30 days.
+- A reply routes directly to the previous sender; a three-gift chain earns the Pen Pal badge.
+- Community milestones at 25, 75, 150, and higher totals schedule Festival Days.
+- One optional notification tells a sender when their parcel receives a reaction.
+- A scheduled community post creates a new feed entry every day when enabled by moderators.
+
+### A Queue That Never Lies
+
+Delivery priority is direct pen-pal mail, then the oldest eligible stranger parcel, then
+the clearly identified Post Office. A player never receives their own gift, and recent
+sender pairing is avoided for seven days.
+
+If a stranger parcel waits unclaimed for 48 hours, the Post Office opens it with a
+clearly labeled reaction. When the community queue grows, eligible players can receive a
+second parcel, capped so the daily ritual remains meaningful.
+
+### User Contributions
+
+Every parcel can carry player-created wrapping choices, a gathered seal, a fixed-palette
+doodle, a note, and a collectible trinket. Reactions remain private until the receiver
+separately chooses to share an opening. A shared opening appears on the Gratitude Wall
+and in the game-post discussion with clear attribution.
+
+## Safety, Consent, and Privacy
+
+- Free text is filtered client-side and server-side for links, contact information, length, and hostile language.
+- Accounts under 24 hours old can send classic parcels but cannot attach free-text notes or doodles.
+- Public sharing is a separate explicit action and requires consent selected by the original sender.
+- Either participant can remove a Wall share and its mirrored comment; other viewers can report it.
+- Reporting a received parcel immediately hides it, quarantines it, and delivers a replacement.
+- Two sender strikes route future gifts to the moderator review queue without exposing the reporter.
+- Players can delete their Parcel profile, history, shelf, authored content, public mirrors, and queued mail.
+- Send and trinket limits are enforced atomically on the server.
+
+## Quick Start
+
+### Prerequisites
+
+- Node.js 22.2 or newer
+- npm
+- A Reddit account connected at [developers.reddit.com](https://developers.reddit.com/)
+- A test subreddit you moderate with fewer than 200 members
+
+### Install and Verify
 
 ```bash
+git clone https://github.com/ankitlade12/parcel-post.git
+cd parcel-post
 npm install
-npm run login      # authenticate the Devvit CLI
-npm run dev        # devvit playtest — live-reloads into your test subreddit
+npm run check
 ```
 
-Quality gates (CI runs the same):
+### Start a Live Playtest
 
 ```bash
-npm run check      # type-check + lint + unit tests + build
+npm run login
+npm run dev -- parcel_post_dev2 --show-timestamps
 ```
 
-Deploy:
+Playtest uploads a prerelease build, installs it in the selected test subreddit, and
+streams server logs. Keep the process running while iterating and refresh Reddit after a
+successful build.
+
+On a fresh installation, Parcel creates a hub post and stocks the Post Office. Moderators
+also receive four subreddit actions:
+
+- **Parcel: create game post**
+- **Parcel: restock Post Office**
+- **Parcel: toggle daily posts**
+- **Parcel: street report**
+
+## Reproducible Testing
 
 ```bash
-npm run deploy     # runs check, then devvit upload
+# TypeScript, ESLint, all tests, and the production build
+npm run check
+
+# Individual gates
+npm run type-check
+npm run lint
+npm run test -- --run
+npm run build
 ```
 
-On install to a subreddit, the app posts the pinned hub post and stocks the Post Office
-automatically. Moderators get three menu actions: **create game post**, **restock Post
-Office**, and **toggle daily posts** (a scheduler publishes one "Parcel Post — Day N"
-community post per day, midnight UTC).
+Current verified result:
 
-## Architecture
-
-```
-src/
-  shared/   Pure domain logic, imported by both sides — catalog, daily rotation,
-            doodle codec (RLE, 32×32×8 colors), note filter, streak math. Unit-tested.
-  server/   Hono app on Devvit's Node runtime. Redis for all state, lazy on-demand
-            gift matching (pen-pal queue → global queue → Post Office → synthesized),
-            scheduler for daily posts, push notifications on reactions.
-  client/   Two entrypoints: an instant, framework-free splash (the doormat in the
-            feed) and the full React 19 app. Phaser 4 ships as a lazy chunk that only
-            loads when the minigame starts. All art is CSS/SVG/procedural — no assets.
+```text
+Test Files  7 passed (7)
+Tests       64 passed (64)
+Build       complete
 ```
 
-Deep dives: [docs/design.md](docs/design.md) · [docs/architecture.md](docs/architecture.md) ·
-[docs/hackathon.md](docs/hackathon.md)
+Coverage includes daily rotation, doodle encoding, filtering, streaks, milestones,
+multi-user delivery, direct replies, concurrency limits, UGC consent, Wall removal and
+reporting, Reddit deletion events, stale mail, Festival Days, notifications, and privacy deletion.
 
-## Project status
+## Deployment and Review
 
-Submission build: the full loop works end to end — open → react → gather → craft → send
-→ deliver — plus consented Wall sharing, removal/reporting, privacy deletion, shelf,
-streaks, pen-pal replies, seeding, daily posts, and notifications. The quality gate runs
-62 automated tests plus type-check, lint, and production build. The remaining work is
-operational: public demo playtest and the under-one-minute video. Submission checklist
-lives in [docs/hackathon.md](docs/hackathon.md).
+```bash
+# Private/test release visible to the app owner
+npm run deploy
+
+# Submit an unlisted production release for Reddit review
+npm run launch
+```
+
+`npm run deploy` runs every quality gate before `devvit upload`. `npm run launch` runs
+the same gates before `devvit publish`, which creates a stable version and files an app
+review request. Games intended for one dedicated community can remain unlisted after
+approval.
+
+No environment variables are required. Platform permissions, custom-post entrypoints,
+moderator actions, the scheduler, and the install trigger are declared in
+[`devvit.json`](devvit.json).
+
+## Project Structure
+
+```text
+parcel-post/
+├── src/
+│   ├── client/
+│   │   ├── splash.*             # Instant in-feed doormat
+│   │   └── app/                 # React screens, components, SFX, and Phaser scene
+│   ├── server/
+│   │   ├── routes/              # Player API, moderator actions, scheduler, triggers
+│   │   ├── core/                # Matching, gifts, users, wall, posts, notifications
+│   │   └── testing/             # In-memory Devvit platform used by E2E tests
+│   └── shared/                  # Domain types, catalog, rotation, filters, codecs
+├── docs/
+│   ├── architecture.md          # Redis schema, delivery, server surfaces
+│   ├── design.md                # Product loop, safety, progression, art direction
+│   └── screenshots/             # Product walkthrough media
+├── devvit.json                  # Devvit app definition
+├── vite.config.ts               # Client/server build
+└── package.json                 # Commands and dependency contract
+```
+
+For deeper implementation details, see [Game Design](docs/design.md),
+[Architecture](docs/architecture.md), and the [Changelog](CHANGELOG.md).
 
 ## License
 
-[MIT](LICENSE) © 2026 Ankit Lade
+[MIT](LICENSE) © 2026 Ankit Lade.
+
+---
+
+**Built for Reddit's [Games with a Hook](https://redditgameswithahook.devpost.com/) hackathon.**
+
+*Something from a stranger is waiting on your doormat.*
