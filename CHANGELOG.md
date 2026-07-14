@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.1 — 2026-07-14
+
+Review-package fix — the product page now renders cleanly for logged-out judges.
+
+- Replaced unsupported Mermaid source with a Reddit-safe architecture table
+- Switched walkthrough media to verified public image URLs
+- Made the source repository public for anonymous judge access
+- Regenerated the lockfile with npm 10/Linux compatibility; GitHub CI is green
+
 ## 0.6.0 — 2026-07-14
 
 Judging pass — Gather now changes the gift, public UGC is explicit and removable.
