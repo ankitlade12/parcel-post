@@ -63,9 +63,9 @@ product promise immediately. After that, the doormat refills on the daily cycle.
 |:---:|:---:|
 | ![Parcel doormat in the Reddit feed](https://raw.githubusercontent.com/ankitlade12/parcel-post/main/docs/screenshots/splash.png) | ![Wrapped parcel ready to open](https://raw.githubusercontent.com/ankitlade12/parcel-post/main/docs/screenshots/unwrap.png) |
 
-| The reveal | Phaser Gather meadow |
+| The reveal | Phaser Gather + Postal Sweep |
 |:---:|:---:|
-| ![Opened gift with a doodle and note](https://raw.githubusercontent.com/ankitlade12/parcel-post/main/docs/screenshots/reveal.png) | ![Materials falling in the Gather meadow](https://raw.githubusercontent.com/ankitlade12/parcel-post/main/docs/screenshots/gather.png) |
+| ![Opened gift with a doodle and note](https://raw.githubusercontent.com/ankitlade12/parcel-post/main/docs/screenshots/reveal.png) | ![Postal Sweep combo in the Phaser Gather meadow](https://raw.githubusercontent.com/ankitlade12/parcel-post/main/docs/screenshots/gather.png) |
 
 | Craft table | Gratitude Wall |
 |:---:|:---:|
