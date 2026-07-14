@@ -10,13 +10,13 @@ const FALLBACK_TEXT =
   'Parcel is an interactive gift exchange. Open this post on new Reddit (web or app) to unwrap what a stranger sent you.';
 
 const HOW_TO_PLAY = [
-  '**How to play Parcel** — no instructions needed, but since you asked:',
+  '**How to play Parcel**',
   '',
   '1. Tap the parcel on the doormat and unwrap what a stranger made for you.',
   '2. React (and thank them — they really do see it).',
-  '3. Gather today’s materials in the meadow, craft a little gift, and send it into the void.',
+  '3. Gather today’s materials in the meadow, craft a little gift, and send it down the street.',
   '',
-  'Come back tomorrow: a new parcel lands on your doormat, and you’ll see how yours was received. The best opens end up on the Gratitude Wall (💌 tab). Be kind — every gift here was made by a real person, on purpose.',
+  'Come back tomorrow: a new parcel lands on your doormat, and you’ll see how yours was received. Favorite openings can be shared to the Gratitude Wall (💌 tab). Be kind — every gift here was made by a real person, on purpose.',
 ].join('\n');
 
 /** The pinned hub post — the game's front door. Also leaves the how-to-play comment

@@ -134,6 +134,7 @@ class GatherScene extends Phaser.Scene {
   private fallers: FallingSprite[] = [];
   private drifters: Drifter[] = [];
   private hud!: Phaser.GameObjects.Text;
+  private comboHud!: Phaser.GameObjects.Text;
   private timerBar!: Phaser.GameObjects.Rectangle;
   private countdown!: Phaser.GameObjects.Text;
   private basket!: Phaser.GameObjects.Image;
@@ -174,11 +175,22 @@ class GatherScene extends Phaser.Scene {
       .setAlpha(0.94);
 
     this.hud = this.add
-      .text(12, 10, '', {
-        fontFamily: 'Georgia, serif',
-        fontSize: '18px',
+      .text(12, 62, '', {
+        fontFamily: '-apple-system, BlinkMacSystemFont, sans-serif',
+        fontSize: '12px',
         color: '#38502e',
+        fontStyle: 'bold',
       })
+      .setDepth(10);
+    this.comboHud = this.add
+      .text(this.scale.width / 2, 34, '', {
+        fontFamily: '-apple-system, BlinkMacSystemFont, sans-serif',
+        fontSize: '12px',
+        color: '#7f5539',
+        backgroundColor: 'rgba(253, 249, 239, 0.72)',
+        padding: { x: 8, y: 4 },
+      })
+      .setOrigin(0.5, 0)
       .setDepth(10);
     this.updateHud();
 
@@ -500,6 +512,17 @@ class GatherScene extends Phaser.Scene {
     this.combo = now - this.lastCatchAt <= COMBO_WINDOW_MS ? this.combo + 1 : 1;
     this.maxCombo = Math.max(this.maxCombo, this.combo);
     this.lastCatchAt = now;
+    const comboAtCatch = this.combo;
+    this.time.delayedCall(COMBO_WINDOW_MS, () => {
+      if (
+        !this.over &&
+        this.combo === comboAtCatch &&
+        this.time.now - this.lastCatchAt >= COMBO_WINDOW_MS
+      ) {
+        this.combo = 0;
+        this.updateHud();
+      }
+    });
 
     if (sprite.isTrinket) {
       this.trinketCaught = true;
@@ -628,11 +651,12 @@ class GatherScene extends Phaser.Scene {
 
   private updateHud(): void {
     const parts = this.materialIds.map((id) => {
-      const emoji = MATERIAL_BY_ID.get(id)?.emoji ?? '·';
-      return `${emoji}${this.counts[id] ?? 0}`;
+      const name = MATERIAL_BY_ID.get(id)?.name ?? id;
+      return `${name.slice(0, 3).toUpperCase()} ${this.counts[id] ?? 0}`;
     });
-    if (this.trinketCaught) parts.push('⭐!');
-    this.hud.setText(parts.join('  '));
+    if (this.trinketCaught) parts.push('GOLD ✓');
+    this.hud.setText(parts.join(' · '));
+    this.comboHud.setText(`Postal Sweep · ${this.combo % 5}/5 quick catches`);
   }
 
   private finish(): void {

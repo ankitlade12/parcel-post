@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { MATERIAL_BY_ID } from '../../shared/catalog';
 import type {
   GatherHaul,
@@ -8,6 +8,7 @@ import type {
   StateResponse,
 } from '../../shared/types';
 import { ApiClientError, client } from './api';
+import { MaterialMark } from './components/MaterialMark';
 import { CraftScreen } from './screens/CraftScreen';
 import { GatherScreen } from './screens/GatherScreen';
 import { HomeScreen } from './screens/HomeScreen';
@@ -108,14 +109,6 @@ export function App() {
     await refresh();
   }, [refresh]);
 
-  const dayChip = useMemo(() => {
-    if (!state) return '';
-    const emoji = state.today.materialIds
-      .map((id) => MATERIAL_BY_ID.get(id)?.emoji ?? '')
-      .join(' ');
-    return `Day ${state.today.dayNumber} · ${emoji}`;
-  }, [state]);
-
   // ------- boot states -------------------------------------------------------
 
   if (boot === 'loading') {
@@ -198,7 +191,19 @@ export function App() {
         <div className="brand">
           Par<em>cel</em>
         </div>
-        <span className="day-chip">{dayChip}</span>
+        <span
+          className="day-chip"
+          aria-label={`Day ${state.today.dayNumber}: ${state.today.materialIds
+            .map((id) => MATERIAL_BY_ID.get(id)?.name ?? id)
+            .join(', ')}`}
+        >
+          Day {state.today.dayNumber}
+          <span className="day-materials" aria-hidden="true">
+            {state.today.materialIds.map((id) => (
+              <MaterialMark key={id} id={id} size={11} />
+            ))}
+          </span>
+        </span>
         {state.profile.streak > 0 && (
           <span className="streak-flame" title={`${state.profile.streak}-day sending streak`}>
             🔥 {state.profile.streak}

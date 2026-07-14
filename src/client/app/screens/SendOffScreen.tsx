@@ -118,7 +118,7 @@ export function SendOffScreen({ result, contents, notifOptIn, onDone }: Props) {
           onClick={() =>
             void showShareSheet({
               title: 'Parcel',
-              text: 'A stranger left a parcel on my doormat on Reddit. Yours is waiting too.',
+              text: 'A stranger left a parcel on my doormat. Yours is waiting too.',
             }).catch(() => {})
           }
         >

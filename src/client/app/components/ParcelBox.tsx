@@ -11,6 +11,7 @@ import {
   TRINKET_BY_ID,
   WRAP_BY_ID,
 } from '../../../shared/catalog';
+import { MaterialMark } from './MaterialMark';
 
 export type UnwrapPhase = 0 | 1 | 2 | 3;
 
@@ -73,7 +74,11 @@ export function ParcelBox({
       </div>
       {phase === 0 && (postmarkDay !== undefined || material) && (
         <div className="pbox-stamp" aria-hidden="true">
-          <span>{material?.emoji ?? '♥'}</span>
+          {materialId ? (
+            <MaterialMark id={materialId} size={Math.max(8, size * 0.09)} />
+          ) : (
+            <span>♥</span>
+          )}
         </div>
       )}
       {postmarkDay !== undefined && phase === 0 && (

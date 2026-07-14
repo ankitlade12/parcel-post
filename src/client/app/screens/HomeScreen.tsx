@@ -195,7 +195,7 @@ export function HomeScreen({ state, onCraft, onReported, onSeeShelf, onError }: 
           )}
           <p className="capsule-stamp">
             postmarked {agoPhrase(gift.createdAt, Date.now())} · day {gift.dayNumber} · a{' '}
-            {materials.map((m) => m!.emoji).join(' ')} kind of day
+            {materials.map((m) => m!.name.toLowerCase()).join(', ')} kind of day
           </p>
         </div>
       </section>

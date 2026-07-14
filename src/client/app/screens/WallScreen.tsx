@@ -1,13 +1,14 @@
 /** The Gratitude Wall — the public heart of the game and the UGC showcase. */
 
 import { useEffect, useState } from 'react';
-import { MATERIAL_BY_ID, REACTION_BY_ID } from '../../../shared/catalog';
+import { REACTION_BY_ID } from '../../../shared/catalog';
 import { agoPhrase } from '../../../shared/dates';
 import { nextMilestoneAfter } from '../../../shared/milestones';
 import type { WallResponse } from '../../../shared/types';
 import { POST_OFFICE_NAME } from '../../../shared/types';
 import { client } from '../api';
 import { DoodleView } from '../components/Doodle';
+import { MaterialMark } from '../components/MaterialMark';
 import { ParcelBox } from '../components/ParcelBox';
 
 const showName = (name: string): string =>
@@ -124,7 +125,7 @@ export function WallScreen({ onError }: { onError: (message: string) => void }) 
               </span>
               {entry.materialId && (
                 <span className="wall-seal" title="gathered postage seal">
-                  {MATERIAL_BY_ID.get(entry.materialId)?.emoji} handmade postage
+                  <MaterialMark id={entry.materialId} size={10} /> handmade postage
                 </span>
               )}
               {entry.noteSnippet && <p className="wall-snippet">“{entry.noteSnippet}”</p>}

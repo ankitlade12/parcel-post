@@ -117,7 +117,7 @@ export function UnwrapScreen({ parcel, bonus, festival, recap, onOpened, onError
       <p className="t-soft t-italic">
         {parcel.fromPostOffice
           ? 'Hand-packed at the Post Office.'
-          : 'Someone, somewhere on Reddit, made this on purpose.'}
+          : 'Someone, somewhere, made this on purpose.'}
       </p>
 
       <button

@@ -14,6 +14,7 @@ import { checkNote } from '../../../shared/filter';
 import type { GiftContents, SendResponse, StateResponse } from '../../../shared/types';
 import { client } from '../api';
 import { DoodleEditor } from '../components/Doodle';
+import { MaterialMark } from '../components/MaterialMark';
 import { ParcelBox } from '../components/ParcelBox';
 
 type Props = {
@@ -134,7 +135,8 @@ export function CraftScreen({ state, replyToGiftId, replyToName, onSent, onBack,
                   aria-pressed={materialId === mat!.id}
                   onClick={() => setMaterialId(mat!.id)}
                 >
-                  {mat!.emoji} {mat!.name} <span className="mat-count">×{n}</span>
+                  <MaterialMark id={mat!.id} size={12} /> {mat!.name}{' '}
+                  <span className="mat-count">×{n}</span>
                 </button>
               ))}
             </div>
@@ -282,7 +284,11 @@ export function CraftScreen({ state, replyToGiftId, replyToName, onSent, onBack,
             disabled={sending}
             onClick={() => void send()}
           >
-            {sending ? 'Wrapping…' : replyToName ? `Send to u/${replyToName}` : 'Send into the void'}
+            {sending
+              ? 'Wrapping…'
+              : replyToName
+                ? `Send to u/${replyToName}`
+                : 'Send down the street'}
           </button>
         </div>
         <p className="t-faint t-center" style={{ paddingBottom: 12 }}>

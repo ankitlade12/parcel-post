@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { MATERIAL_BY_ID } from '../../../shared/catalog';
 import type { GatherHaul } from '../../../shared/types';
 import { client } from '../api';
+import { MaterialMark } from '../components/MaterialMark';
 
 type Props = {
   materialIds: string[];
@@ -95,7 +96,7 @@ export function GatherScreen({ materialIds, canSkip, festival, onDone, onError }
           <div className="chip-row" style={{ marginTop: 6 }}>
             {chips.map((m) => (
               <span key={m!.id} className="mat-chip">
-                {m!.emoji} {m!.name}
+                <MaterialMark id={m!.id} size={12} /> {m!.name}
               </span>
             ))}
             {festival && <span className="mat-chip">⭐ golden trinkets fall easier</span>}

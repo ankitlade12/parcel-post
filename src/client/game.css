@@ -111,6 +111,9 @@ button {
 }
 
 .day-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   font-size: 12px;
   color: var(--ink-soft);
   background: var(--paper-2);
@@ -118,6 +121,12 @@ button {
   border-radius: 999px;
   padding: 4px 10px;
   white-space: nowrap;
+}
+
+.day-materials {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .streak-flame {
@@ -290,6 +299,28 @@ button {
   font-weight: 700;
   color: var(--kraft-deep);
 }
+
+/* Catalog-driven marks keep materials recognizable without borrowing the
+   platform's emoji style. Their color and silhouette stay stable everywhere. */
+.material-mark {
+  --material-mark-color: var(--kraft);
+  --material-mark-size: 14px;
+  display: inline-block;
+  flex: 0 0 auto;
+  width: var(--material-mark-size);
+  height: var(--material-mark-size);
+  background: var(--material-mark-color);
+  border: 1px solid rgb(59 49 40 / 18%);
+  box-shadow: inset 0 -2px 0 rgb(59 49 40 / 15%);
+  vertical-align: -2px;
+}
+
+.material-mark-0 { border-radius: 70% 25% 70% 25%; transform: rotate(35deg); }
+.material-mark-1 { border-radius: 50% 50% 45% 45%; }
+.material-mark-2 { clip-path: polygon(50% 0, 100% 45%, 72% 100%, 28% 100%, 0 45%); }
+.material-mark-3 { border-radius: 50% 12% 50% 12%; transform: rotate(45deg); }
+.material-mark-4 { border-radius: 35%; transform: rotate(12deg); }
+.material-mark-5 { border-radius: 50%; box-shadow: inset 3px 3px 0 rgb(255 255 255 / 28%), inset 0 -2px 0 rgb(59 49 40 / 15%); }
 
 .field-label {
   display: block;
@@ -1054,12 +1085,16 @@ button {
   padding: 28px;
   background: linear-gradient(180deg, var(--night-deep) 0%, var(--night) 70%, #3d4a68 100%);
   color: var(--cream);
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-top: max(28px, env(safe-area-inset-top));
+  padding-bottom: max(28px, env(safe-area-inset-bottom));
 }
 
 .sendoff-stage .h-display { color: var(--cream); }
 
-.sendoff-stars { position: absolute; inset: 0; pointer-events: none; }
+.sendoff-stars { position: fixed; inset: 0; pointer-events: none; }
 
 .sendoff-stars i {
   position: absolute;
@@ -1179,6 +1214,9 @@ button {
 }
 
 .wall-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 10.5px;
   color: var(--kraft-deep);
   background: var(--paper-2);
@@ -1286,6 +1324,51 @@ button {
   border: 1px solid #d4dfc0;
   border-radius: 999px;
   padding: 4px 10px;
+}
+
+/* Keep the emotional payoff fully operable on short embedded/mobile views.
+   The regular layout remains centered; compact screens scroll instead of
+   clipping the notification decision or return button. */
+@media (max-height: 700px) {
+  .sendoff-stage {
+    justify-content: flex-start;
+    gap: 9px;
+    padding: max(12px, env(safe-area-inset-top)) 18px max(16px, env(safe-area-inset-bottom));
+  }
+
+  .sendoff-stage .fly-parcel .pbox {
+    --pb-size: 88px !important;
+  }
+
+  .sendoff-copy {
+    width: min(100%, 380px);
+  }
+
+  .sendoff-copy .h-xl { font-size: 22px; }
+
+  .hook-line {
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .streak-callout,
+  .unlock-toast {
+    padding: 6px 12px;
+    font-size: 12.5px;
+  }
+
+  .notif-card {
+    margin-top: 10px !important;
+    padding: 12px;
+  }
+
+  .notif-card p { margin-bottom: 8px; }
+
+  .sendoff-stage .btn {
+    min-height: 42px;
+    padding: 10px 18px;
+    font-size: 14px;
+  }
 }
 
 /* ==========================================================================

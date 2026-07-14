@@ -19,14 +19,14 @@ function init(): void {
     return;
   }
   if (!data?.materials?.length) return;
-  const emoji = data.materials
-    .map((id) => MATERIAL_BY_ID.get(id)?.emoji)
-    .filter(Boolean)
-    .join(' ');
+  const names = data.materials
+    .map((id) => MATERIAL_BY_ID.get(id)?.name.toLowerCase())
+    .filter((name): name is string => Boolean(name));
+  const featured = names.slice(0, 2).join(' & ');
   if (data.kind === 'daily' && data.dayNumber) {
-    subline.textContent = `Day ${data.dayNumber} on the street · today the meadow drops ${emoji}`;
-  } else if (emoji) {
-    subline.textContent = `Crafted somewhere on Reddit · today's materials ${emoji}`;
+    subline.textContent = `Day ${data.dayNumber} on the street · today: ${featured}`;
+  } else if (featured) {
+    subline.textContent = `Crafted for a stranger · today: ${featured}`;
   }
 }
 
