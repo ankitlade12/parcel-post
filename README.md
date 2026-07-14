@@ -73,22 +73,15 @@ product promise immediately. After that, the doormat refills on the daily cycle.
 
 ## Architecture Overview
 
-```mermaid
-flowchart LR
-    FEED[Reddit feed post] --> SPLASH[Inline doormat]
-    SPLASH --> APP[Expanded React app]
-    APP --> OPEN[Open + react]
-    APP --> GAME[Lazy-loaded Phaser Gather]
-    GAME --> CRAFT[Craft parcel]
-    CRAFT --> API[Hono API]
-    OPEN --> API
-    API --> REDIS[(Devvit Redis)]
-    API --> REDDIT[Reddit posts, comments, and flair]
-    API --> PUSH[Opt-in notifications]
-    SCHED[Devvit Scheduler] --> API
-    REDIS --> MATCH[Direct queue → stranger queue → Post Office]
-    MATCH --> APP
-```
+| Stage | What happens |
+|---|---|
+| **Reddit feed** | A Devvit custom post presents the inline Parcel doormat. |
+| **Play** | The expanded React app runs opening, reactions, crafting, the Shelf, and the Wall; Phaser is lazy-loaded for Gather. |
+| **Validate** | A typed Hono API independently validates every action and contribution. |
+| **Match** | Redis routes direct pen-pal mail first, then stranger mail, then clearly labeled Post Office gifts. |
+| **Return** | Reddit comments, flair, daily posts, and opt-in notifications bring the result back into the community. |
+
+**Product flow:** Open → React → Gather → Craft → Send → Deliver → Return for the reaction.
 
 The client and server share one typed domain contract. The client predicts validation for
 fast feedback, while the server independently validates every ID, note, doodle, gathered
