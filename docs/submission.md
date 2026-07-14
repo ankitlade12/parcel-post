@@ -23,7 +23,8 @@ construction, and warm on purpose.
 
 The loop is **bidirectionally anticipated**: you come back to open the new parcel on
 your doormat, *and* to see how yours landed — every reaction arrives with a celebration
-on your porch, an entry on the public Gratitude Wall, and (opt-in) a push notification.
+on your porch and (opt-in) push notification. Receivers can separately publish favorite
+opens to the public Gratitude Wall and the game-post thread.
 Daily material rotation makes every gift a time capsule ("crafted on a 🌲🍯 kind of
 day"). Sending streaks unlock cosmetic wrap tiers that become your subreddit flair.
 Reply to a gift you loved and you've started a pen-pal chain. And the whole subreddit
@@ -45,16 +46,18 @@ day one.
 ### User contributions (for the sub-challenge)
 
 UGC isn't a feature of Parcel — it's the entire payload. Every gift is a player's
-doodle (32×32, fixed palette), note, and wrapping choices. The Gratitude Wall is a
-gallery of it; opened gifts echo into the post's comments as warm one-liners.
+doodle, note, wrapping choices, and a postage seal made from something they actually
+caught. Reactions stay private until the receiver separately publishes them to the
+removable, reportable Gratitude Wall; shared opens echo into the post as warm comments.
 
 ### Phaser (for the sub-challenge)
 
 The Gather minigame is a Phaser 4 scene in a lazy-loaded chunk: procedurally generated
-textures (zero image assets), hand-rolled sway physics, tap-to-catch with combo
-chains, wind gusts that push fallers mid-air, synthesized SFX, and a meadow that wears
-each day's materials — on lavender days the meadow is lavender. Even the minigame is
-part of the daily time capsule.
+textures (zero image assets), six procedural material silhouettes, hand-rolled sway
+physics, a visible basket, wind gusts, synthesized SFX, and combo chains where every
+fifth catch fires a spatial **Postal Sweep** that bends nearby objects into the basket.
+The selected catch then becomes the parcel's visible postage seal. On lavender days the
+meadow is lavender; the minigame is part of the daily time capsule, not a side quest.
 
 ### How we built it
 
@@ -62,7 +65,7 @@ Devvit Web (React 19 client, Hono server), Redis for all state, the scheduler fo
 daily posts, and the notifications API. Two honest hard problems: keeping the gift
 queue truthful at both extremes (stale mail + surplus draining, both capped), and
 compressing doodles into Redis-friendly strings (custom RLE codec, worst case 2 KB).
-59 automated tests including a full end-to-end suite that simulates multiple players
+62 automated tests including a full end-to-end suite that simulates multiple players
 across multiple days against an in-memory Devvit platform.
 
 ### Safety
@@ -85,7 +88,7 @@ then something soft. Voice: yours, unscripted-sounding, warm.
 | --- | --- | --- |
 | 0:00–0:08 | Cold open: the doormat post in-feed. Press and hold the parcel — it shakes, something rattles. Release. Full unwrap: bow, ribbons, lid, confetti. | (nothing — let the rattle and paper sounds carry it) |
 | 0:08–0:15 | The reveal: doodle, note, trinket. Tap a reaction. | "A stranger made this. For me. That's the whole game." |
-| 0:15–0:26 | Quick cuts: gather minigame (catch a golden trinket), craft table (doodle a heart, type a note), hit Send — parcel flies into the night. | "Every day you open one… and make one back. Tomorrow it lands on someone's doormat." |
+| 0:15–0:26 | Quick cuts: trigger a Postal Sweep, catch gold, choose the gathered postage seal, doodle a heart, hit Send. | "Every day you open one… and make one back. Even what I catch becomes part of their parcel." |
 | 0:26–0:36 | Porch payoff banner ("u/… opened your parcel"), Gratitude Wall scrolling, street milestone bar, festival banner. | "You come back to see how yours landed. The whole street levels up together." |
 | 0:36–0:44 | One phone shot: unwrapping on mobile. | "Redditgifts ran for twelve years. This is its little daily reincarnation." |
 | 0:44–0:48 | End card: Parcel logo doormat + "r/PlayParcel". | "Come get what's on your doormat." |
@@ -99,5 +102,6 @@ Upload: YouTube, unlisted, confirm it plays logged-out. Under 1:00 hard.
 - [ ] Demo post link (r/PlayParcel pinned hub post)
 - [ ] Subreddit link
 - [ ] Video URL (YouTube, < 1 min, plays logged-out)
-- [ ] 3–5 screenshots in README (unwrap, craft, wall, gather, mobile)
+- [ ] Recapture v0.6 Gather/Craft, then choose 3–5 README shots (unwrap, craft, wall,
+  gather, mobile)
 - [ ] Feedback survey (notes ready in [feedback-notes.md](feedback-notes.md))

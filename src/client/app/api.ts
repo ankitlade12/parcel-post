@@ -3,12 +3,16 @@
 
 import type {
   ApiError,
+  DeleteDataResponse,
   GatherRequest,
   GatherResponse,
   NotificationsResponse,
   OpenResponse,
   ReactRequest,
   ReactResponse,
+  RemoveWallResponse,
+  ReportWallResponse,
+  ShareWallResponse,
   ReportRequest,
   ReportResponse,
   SendRequest,
@@ -64,10 +68,15 @@ export const client = {
   state: () => request<StateResponse>(api.state),
   open: (giftId: string) => post<OpenResponse>(api.open, { giftId }),
   react: (body: ReactRequest) => post<ReactResponse>(api.react, body),
+  shareWall: (giftId: string) => post<ShareWallResponse>(api.shareWall, { giftId }),
+  removeWall: (giftId: string) => post<RemoveWallResponse>(api.removeWall, { giftId }),
+  reportWall: (giftId: string, reason: 'inappropriate' | 'spam' | 'other') =>
+    post<ReportWallResponse>(api.reportWall, { giftId, reason }),
   gather: (body: GatherRequest) => post<GatherResponse>(api.gather, body),
   send: (body: SendRequest) => post<SendResponse>(api.send, body),
   report: (body: ReportRequest) => post<ReportResponse>(api.report, body),
   wall: () => request<WallResponse>(api.wall),
   shelf: () => request<ShelfResponse>(api.shelf),
   notifications: (optIn: boolean) => post<NotificationsResponse>(api.notifications, { optIn }),
+  deleteData: () => post<DeleteDataResponse>(api.deleteData, {}),
 };

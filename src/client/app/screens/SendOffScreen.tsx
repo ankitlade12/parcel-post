@@ -54,6 +54,7 @@ export function SendOffScreen({ result, contents, notifOptIn, onDone }: Props) {
           box={contents.box}
           wrap={contents.wrap}
           ribbon={contents.ribbon}
+          materialId={contents.materialId}
           trinketId={contents.trinketId}
           size={120}
         />

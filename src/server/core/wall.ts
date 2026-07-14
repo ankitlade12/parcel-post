@@ -29,6 +29,7 @@ export async function addWallEntry(
     senderName: gift.senderId ? gift.senderName : POST_OFFICE_NAME,
     receiverName,
   };
+  if (gift.materialId) entry.materialId = gift.materialId;
   if (gift.trinketId) entry.trinketId = gift.trinketId;
   if (gift.doodle) entry.doodle = gift.doodle;
   if (thankYouNote) entry.noteSnippet = thankYouNote.slice(0, SNIPPET_LEN);

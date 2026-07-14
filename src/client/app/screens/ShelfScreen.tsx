@@ -13,6 +13,7 @@ const showName = (name: string): string =>
 
 export function ShelfScreen({ onError }: { onError: (message: string) => void }) {
   const [data, setData] = useState<ShelfResponse | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -39,6 +40,25 @@ export function ShelfScreen({ onError }: { onError: (message: string) => void })
 
   const owned = new Set(data.trinketIds);
   const { profile } = data;
+
+  const deleteData = async () => {
+    if (deleting) return;
+    if (
+      !window.confirm(
+        'Delete your Parcel data? Your public shares, notes, doodles, shelf, and history will be removed. This cannot be undone.'
+      )
+    ) {
+      return;
+    }
+    setDeleting(true);
+    try {
+      await client.deleteData();
+      window.location.reload();
+    } catch (error) {
+      setDeleting(false);
+      onError(error instanceof Error ? error.message : 'Couldn’t delete your Parcel data.');
+    }
+  };
 
   return (
     <>
@@ -93,6 +113,7 @@ export function ShelfScreen({ onError }: { onError: (message: string) => void })
                 box={p.contents.box}
                 wrap={p.contents.wrap}
                 ribbon={p.contents.ribbon}
+                materialId={p.contents.materialId}
                 size={54}
               />
               <div className="outbox-meta">
@@ -117,6 +138,19 @@ export function ShelfScreen({ onError }: { onError: (message: string) => void })
             </div>
           ))
         )}
+      </section>
+
+      <section className="privacy-controls">
+        <strong>Your data, your choice</strong>
+        <span>Remove your public shares, authored notes and doodles, shelf, and Parcel history.</span>
+        <button
+          type="button"
+          className="linklike"
+          disabled={deleting}
+          onClick={() => void deleteData()}
+        >
+          {deleting ? 'Deleting…' : 'Delete my Parcel data'}
+        </button>
       </section>
     </>
   );

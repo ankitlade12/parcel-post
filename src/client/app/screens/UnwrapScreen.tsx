@@ -136,6 +136,7 @@ export function UnwrapScreen({ parcel, bonus, festival, recap, onOpened, onError
             box={parcel.box}
             wrap={parcel.wrap}
             ribbon={parcel.ribbon}
+            materialId={parcel.materialId}
             size={170}
             phase={phase}
             postmarkDay={parcel.postmarkDay}

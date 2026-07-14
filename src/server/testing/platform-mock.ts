@@ -16,7 +16,7 @@ export const world = {
   currentUsername: 'alice',
   accountCreatedAt: new Map<string, number>(),
   submittedPosts: [] as { title: string; entry?: string; postData?: unknown }[],
-  submittedComments: [] as { id: string; text: string }[],
+  submittedComments: [] as { id: string; text: string; commentId: string; deleted?: boolean }[],
   flairs: [] as { username: string; text: string }[],
   pushes: [] as { title: string; body: string; userId: string }[],
   postCounter: 0,
@@ -109,6 +109,14 @@ export const redis = {
   async hGetAll(key: string): Promise<Record<string, string>> {
     return Object.fromEntries(hash(key));
   },
+  async hDel(key: string, fields: string[]): Promise<number> {
+    const h = hash(key);
+    let removed = 0;
+    for (const field of fields) {
+      if (h.delete(field)) removed++;
+    }
+    return removed;
+  },
   async hIncrBy(key: string, field: string, by: number): Promise<number> {
     const h = hash(key);
     const next = (parseInt(h.get(field) ?? '0', 10) || 0) + by;
@@ -185,10 +193,20 @@ export const reddit = {
     return { id: `t3_mock${world.postCounter}` };
   },
   async submitComment(opts: { id: string; text: string }): Promise<{
+    id: string;
     distinguish: (sticky?: boolean) => Promise<void>;
   }> {
-    world.submittedComments.push(opts);
-    return { distinguish: async () => {} };
+    const commentId = `t1_mock${world.submittedComments.length + 1}`;
+    world.submittedComments.push({ ...opts, commentId });
+    return { id: commentId, distinguish: async () => {} };
+  },
+  async getCommentById(id: string): Promise<{ delete: () => Promise<void> }> {
+    return {
+      delete: async () => {
+        const comment = world.submittedComments.find((c) => c.commentId === id);
+        if (comment) comment.deleted = true;
+      },
+    };
   },
   async setUserFlair(opts: { username: string; text: string }): Promise<void> {
     world.flairs.push({ username: opts.username, text: opts.text });

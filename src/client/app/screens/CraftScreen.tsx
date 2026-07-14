@@ -30,15 +30,26 @@ export function CraftScreen({ state, replyToGiftId, replyToName, onSent, onBack,
   const [box, setBox] = useState('kraft');
   const [wrap, setWrap] = useState(state.today.featuredWrapId);
   const [ribbon, setRibbon] = useState('twine');
+  const [materialId, setMaterialId] = useState(
+    () =>
+      Object.entries(state.gathered?.materials ?? {})
+        .sort(([, a], [, b]) => b - a)
+        .find(([, count]) => count > 0)?.[0] ?? state.today.materialIds[0]
+  );
   const [attachTrinket, setAttachTrinket] = useState(true);
   const [cells, setCells] = useState<number[]>(emptyDoodle());
   const [note, setNote] = useState('');
-  const [allowWall, setAllowWall] = useState(true);
+  const [allowWall, setAllowWall] = useState(false);
   const [filterMsg, setFilterMsg] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
 
   const haul = state.gathered;
   const trinket = haul?.trinketId ? TRINKET_BY_ID.get(haul.trinketId) : undefined;
+  // Keep the table inviting: show everything earned plus one tier of aspiration,
+  // instead of making a new player swipe past the entire long-term catalog.
+  const visibleBoxes = BOXES.filter((item) => item.tier <= tier + 1);
+  const visibleWraps = WRAPS.filter((item) => item.tier <= tier + 1);
+  const visibleRibbons = RIBBONS.filter((item) => item.tier <= tier + 1);
 
   const haulChips = useMemo(() => {
     if (!haul) return [];
@@ -62,9 +73,10 @@ export function CraftScreen({ state, replyToGiftId, replyToName, onSent, onBack,
       box,
       wrap,
       ribbon,
+      ...(materialId ? { materialId } : {}),
       ...(trinket && attachTrinket ? { trinketId: trinket.id } : {}),
-      ...(doodleHasInk(cells) ? { doodle: encodeDoodle(cells) } : {}),
-      ...(note.trim() !== '' ? { note } : {}),
+      ...(state.ugcAllowed && doodleHasInk(cells) ? { doodle: encodeDoodle(cells) } : {}),
+      ...(state.ugcAllowed && note.trim() !== '' ? { note } : {}),
     };
     try {
       const result = await client.send({
@@ -103,6 +115,7 @@ export function CraftScreen({ state, replyToGiftId, replyToName, onSent, onBack,
             box={box}
             wrap={wrap}
             ribbon={ribbon}
+            materialId={materialId}
             trinketId={trinket && attachTrinket ? trinket.id : undefined}
             size={150}
             tag={replyToName ? `for u/${replyToName}` : 'for a stranger'}
@@ -110,20 +123,31 @@ export function CraftScreen({ state, replyToGiftId, replyToName, onSent, onBack,
         </div>
 
         {haulChips.length > 0 && (
-          <div className="chip-row" style={{ justifyContent: 'center', marginBottom: 14 }}>
-            {haulChips.map(({ mat, n }) => (
-              <span key={mat!.id} className="mat-chip">
-                {mat!.emoji} <span className="mat-count">×{n}</span>
-              </span>
-            ))}
-            {haul?.skipped && <span className="mat-chip">took the shortcut today</span>}
+          <div className="material-seal-picker">
+            <span className="field-label">Handmade postage · choose one of your finds</span>
+            <div className="chip-row" style={{ justifyContent: 'center' }}>
+              {haulChips.map(({ mat, n }) => (
+                <button
+                  key={mat!.id}
+                  type="button"
+                  className={`mat-chip material-pick${materialId === mat!.id ? ' is-picked' : ''}`}
+                  aria-pressed={materialId === mat!.id}
+                  onClick={() => setMaterialId(mat!.id)}
+                >
+                  {mat!.emoji} {mat!.name} <span className="mat-count">×{n}</span>
+                </button>
+              ))}
+            </div>
+            <p className="t-faint t-center">
+              This seal travels on the parcel — what you catch now changes what they open.
+            </p>
           </div>
         )}
 
         <div className="picker-block">
           <span className="field-label">Box</span>
           <div className="picker-row">
-            {BOXES.map((b) => {
+            {visibleBoxes.map((b) => {
               const locked = b.tier > tier;
               return (
                 <button
@@ -146,7 +170,7 @@ export function CraftScreen({ state, replyToGiftId, replyToName, onSent, onBack,
         <div className="picker-block">
           <span className="field-label">Wrapping paper</span>
           <div className="picker-row">
-            {WRAPS.map((w) => {
+            {visibleWraps.map((w) => {
               const locked = w.tier > tier;
               const featured = w.id === state.today.featuredWrapId;
               return (
@@ -176,7 +200,7 @@ export function CraftScreen({ state, replyToGiftId, replyToName, onSent, onBack,
         <div className="picker-block">
           <span className="field-label">Ribbon</span>
           <div className="picker-row">
-            {RIBBONS.map((r) => {
+            {visibleRibbons.map((r) => {
               const locked = r.tier > tier;
               return (
                 <button
@@ -210,27 +234,37 @@ export function CraftScreen({ state, replyToGiftId, replyToName, onSent, onBack,
           </label>
         )}
 
-        <span className="field-label">Doodle something (optional)</span>
-        <DoodleEditor cells={cells} onChange={setCells} />
+        {state.ugcAllowed ? (
+          <>
+            <span className="field-label">Doodle something (optional)</span>
+            <DoodleEditor cells={cells} onChange={setCells} />
 
-        <label className="field-label" htmlFor="gift-note">
-          A short note (optional)
-        </label>
-        <textarea
-          id="gift-note"
-          className="note-input"
-          maxLength={280}
-          value={note}
-          placeholder="happy thursday, stranger…"
-          onChange={(e) => {
-            setNote(e.target.value);
-            setFilterMsg(null);
-          }}
-        />
-        <p className="t-faint" style={{ textAlign: 'right' }}>
-          {note.length}/280
-        </p>
-        {filterMsg && <p className="filter-msg">{filterMsg}</p>}
+            <label className="field-label" htmlFor="gift-note">
+              A short note (optional)
+            </label>
+            <textarea
+              id="gift-note"
+              className="note-input"
+              maxLength={280}
+              value={note}
+              placeholder="happy thursday, stranger…"
+              onChange={(e) => {
+                setNote(e.target.value);
+                setFilterMsg(null);
+              }}
+            />
+            <p className="t-faint" style={{ textAlign: 'right' }}>
+              {note.length}/280
+            </p>
+            {filterMsg && <p className="filter-msg">{filterMsg}</p>}
+          </>
+        ) : (
+          <div className="ugc-lock-note">
+            🛡️ New Reddit accounts send classic parcels for their first 24 hours. Doodles and
+            free-text notes unlock automatically after that; your wrapping and gathered seal
+            still make this one yours.
+          </div>
+        )}
 
         <label className="toggle-row">
           <input
@@ -238,7 +272,7 @@ export function CraftScreen({ state, replyToGiftId, replyToName, onSent, onBack,
             checked={allowWall}
             onChange={(e) => setAllowWall(e.target.checked)}
           />
-          OK to feature on the Gratitude Wall when opened
+          Let the receiver publicly share this parcel on the Gratitude Wall
         </label>
 
         <div style={{ margin: '18px 0 8px' }}>

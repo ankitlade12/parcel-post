@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { redis } from '@devvit/web/server';
 import {
   BOX_BY_ID,
+  MATERIAL_BY_ID,
   RIBBON_BY_ID,
   TRINKET_BY_ID,
   WRAP_BY_ID,
@@ -21,6 +22,7 @@ export type GiftRecord = {
   box: string;
   wrap: string;
   ribbon: string;
+  materialId: string;
   trinketId: string;
   doodle: string;
   note: string;
@@ -33,6 +35,8 @@ export type GiftRecord = {
   receiverName: string;
   openedAt: number;
   replyToGiftId: string;
+  /** User id for a queued pen-pal delivery; empty for the global queue. */
+  directToUserId: string;
   /** 0 = original send, 1 = first reply, ... */
   chainLen: number;
   replied: boolean;
@@ -58,6 +62,9 @@ export function validateContents(
   if (contents.trinketId !== undefined && !TRINKET_BY_ID.has(contents.trinketId)) {
     return { ok: false, message: 'Unknown trinket.' };
   }
+  if (contents.materialId !== undefined && !MATERIAL_BY_ID.has(contents.materialId)) {
+    return { ok: false, message: 'Unknown gathered material.' };
+  }
   if (contents.doodle !== undefined && !isValidDoodle(contents.doodle)) {
     return { ok: false, message: 'That doodle did not survive the trip.' };
   }
@@ -67,6 +74,7 @@ export function validateContents(
     ribbon: ribbon.id,
   };
   if (contents.trinketId !== undefined) cleaned.trinketId = contents.trinketId;
+  if (contents.materialId !== undefined) cleaned.materialId = contents.materialId;
   if (contents.doodle !== undefined) cleaned.doodle = contents.doodle;
   if (contents.note !== undefined) cleaned.note = contents.note;
   return { ok: true, contents: cleaned };
@@ -80,6 +88,7 @@ export async function saveGift(gift: GiftRecord): Promise<void> {
     box: gift.box,
     wrap: gift.wrap,
     ribbon: gift.ribbon,
+    materialId: gift.materialId,
     trinketId: gift.trinketId,
     doodle: gift.doodle,
     note: gift.note,
@@ -92,6 +101,7 @@ export async function saveGift(gift: GiftRecord): Promise<void> {
     receiverName: gift.receiverName,
     openedAt: String(gift.openedAt),
     replyToGiftId: gift.replyToGiftId,
+    directToUserId: gift.directToUserId,
     chainLen: String(gift.chainLen),
     replied: gift.replied ? '1' : '0',
   });
@@ -107,6 +117,7 @@ export async function loadGift(giftId: string): Promise<GiftRecord | null> {
     box: raw.box ?? 'kraft',
     wrap: raw.wrap ?? 'plain-kraft',
     ribbon: raw.ribbon ?? 'twine',
+    materialId: raw.materialId ?? '',
     trinketId: raw.trinketId ?? '',
     doodle: raw.doodle ?? '',
     note: raw.note ?? '',
@@ -119,6 +130,7 @@ export async function loadGift(giftId: string): Promise<GiftRecord | null> {
     receiverName: raw.receiverName ?? '',
     openedAt: parseInt(raw.openedAt ?? '0', 10) || 0,
     replyToGiftId: raw.replyToGiftId ?? '',
+    directToUserId: raw.directToUserId ?? '',
     chainLen: parseInt(raw.chainLen ?? '0', 10) || 0,
     replied: raw.replied === '1',
   };
@@ -138,8 +150,10 @@ export function toOpenedGift(gift: GiftRecord, viewerId: string, dayNumber: numb
     materials: gift.materials,
     createdAt: gift.createdAt,
     canReply: !fromPostOffice && !gift.replied && gift.senderId !== viewerId,
+    wallAllowed: gift.allowWall,
   };
   if (gift.trinketId) opened.trinketId = gift.trinketId;
+  if (gift.materialId) opened.materialId = gift.materialId;
   if (gift.doodle) opened.doodle = gift.doodle;
   if (gift.note) opened.note = gift.note;
   return opened;

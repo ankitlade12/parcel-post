@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.6.0 — 2026-07-14
+
+Judging pass — Gather now changes the gift, public UGC is explicit and removable.
+
+- **Gather → craft continuity**: a caught material becomes the parcel's visible
+  handmade postage seal, rendered in craft, unwrap, Wall, and outbox views
+- **Phaser upgrade**: 24-second first round, six procedural silhouettes, visible
+  basket, countdown, Festival drop density, and five-catch spatial Postal Sweeps
+- **Truthful trinkets**: catching gold always awards a server-selected collectible;
+  discoveries enter the shelf immediately and no longer disappear when kept
+- **Private by default**: reacting no longer publishes; Wall/thread sharing is a
+  separate explicit action with clear username/content disclosure
+- **UGC controls**: either participant can remove a share and its mirrored comment;
+  every Wall entry is reportable and reports immediately hide/action the content
+- **Privacy**: self-service data deletion scrubs authored notes/doodles, public
+  mirrors, queued mail, identity, profile, shelf, and history
+- **First-day clarity**: the craft table explains the 24-hour UGC gate before a new
+  account spends time drawing; daily reset time renders in the player's timezone
+- E2E suite expanded to 62 tests; type-check, lint, tests, and production build pass
+
 ## 0.5.0 — 2026-07-03
 
 The payoff pass — the sender's half of the loop gets its moment.

@@ -23,11 +23,13 @@ You need zero instructions — that's the point — but here's the loop:
    slide, the lid pops, confetti. Someone made this for you on purpose.
 2. **React** 💛 — pick one of five reactions, optionally write a thank-you note. The sender
    sees it (and can get a push notification the moment it happens).
-3. **Gather** 🧺 — a 45-second minigame in the meadow. Today's four materials drift down;
-   tap to catch them. Somewhere in there, a golden trinket falls. Skippable after your
-   first run — but skipping never finds trinkets.
-4. **Craft** 🎨 — box, wrapping paper, ribbon, the trinket you found, a 32×32 doodle, a
-   short note. Pre-assembled so even the laziest visitor can hit Send in one tap.
+3. **Gather** 🧺 — a fast 24-second minigame in the meadow. Today's four materials drift
+   down; chain five catches for a Postal Sweep that bends nearby finds into your basket.
+   Somewhere in there, a golden trinket falls. Catch it and it is yours—always. Skippable
+   after your first run, but skipping never finds trinkets.
+4. **Craft** 🎨 — turn one gathered material into the parcel's handmade postage seal,
+   then choose a box, paper, ribbon, trinket, 32×32 doodle, and short note. Pre-assembled
+   so even the laziest visitor can hit Send in one tap.
 5. **Send** 🌙 — your parcel flies into the night sky and joins the queue. It lands on a
    random stranger's doormat.
 
@@ -72,11 +74,12 @@ flowchart LR
 | **Trinkets** | 15 collectibles in 3 rarities, found only by playing. Received trinkets live on your shelf. |
 | **Streaks** | 3 / 7 / 14 / 30-day sending streaks unlock cosmetic wrap tiers. No purchases, no pay-to-win. |
 | **Pen pals** | "Send one back" turns an exchange into a chain; 3+ deep earns the pen-pal badge for both. |
-| **Gratitude Wall** | A public feed of opened gifts — doodles, reactions, thank-you snippets. Receiver shares, sender consented at craft time. |
+| **Gratitude Wall** | A public feed of opened gifts — doodles, reactions, thank-you snippets. Reactions stay private by default; the receiver publishes separately and either participant can remove the share. Every entry is reportable. |
 | **Push notifications** | Opt-in, one kind only: *"your parcel was opened — they loved it."* Deep-links back to the post. |
 | **A queue that never lies** | If nobody claims your gift within 48 h, the Post Office opens it itself and leaves a labeled reaction — every sender's loop closes, no fake humans. When the queue runs deep, players who finished today's loop get a second parcel. |
 | **The Street & Festival Days** | Every parcel anyone sends counts toward community milestones. Crossing one throws a Festival Day for the whole subreddit: golden trinkets, gold confetti, a meadow dressed in gold. Wall shares also land as warm comments on the game post, so the thread itself is alive. |
 | **Safety by design** | Notes pass a link/contact/profanity filter on both client and server; every parcel has one-tap report; two strikes shadow-route a sender's gifts to review; the doodle canvas is deliberately tiny and fixed-palette. |
+| **Privacy controls** | Players can remove their Wall shares or delete all Parcel data; authored notes/doodles and public mirrors are scrubbed, queued gifts withdrawn, and identity removed from history. |
 
 ## Development
 
@@ -125,10 +128,12 @@ Deep dives: [docs/design.md](docs/design.md) · [docs/architecture.md](docs/arch
 
 ## Project status
 
-Day-1 build (July 3): full core loop working end to end — open → react → gather → craft →
-send → deliver, plus wall, shelf, streaks, pen-pal replies, reporting, seeding, daily
-posts, and notifications. Next: playtest protocol ([docs/design.md](docs/design.md)),
-polish pass, demo video. Submission checklist lives in [docs/hackathon.md](docs/hackathon.md).
+Submission build: the full loop works end to end — open → react → gather → craft → send
+→ deliver — plus consented Wall sharing, removal/reporting, privacy deletion, shelf,
+streaks, pen-pal replies, seeding, daily posts, and notifications. The quality gate runs
+62 automated tests plus type-check, lint, and production build. The remaining work is
+operational: public demo playtest and the under-one-minute video. Submission checklist
+lives in [docs/hackathon.md](docs/hackathon.md).
 
 ## License
 

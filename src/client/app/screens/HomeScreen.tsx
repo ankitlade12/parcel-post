@@ -27,7 +27,8 @@ export function HomeScreen({ state, onCraft, onReported, onSeeShelf, onError }: 
   const [reacted, setReacted] = useState<string | null>(state.doormat.reactedWith ?? null);
   const [picked, setPicked] = useState<string | null>(null);
   const [thanks, setThanks] = useState('');
-  const [shareToWall, setShareToWall] = useState(true);
+  const [shared, setShared] = useState(state.doormat.sharedToWall === true);
+  const [sharing, setSharing] = useState(false);
   const [filterMsg, setFilterMsg] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [reporting, setReporting] = useState(false);
@@ -55,13 +56,38 @@ export function HomeScreen({ state, onCraft, onReported, onSeeShelf, onError }: 
         giftId: gift.id,
         emoji: picked,
         ...(thanks.trim() !== '' ? { note: thanks } : {}),
-        shareToWall,
       });
       setReacted(picked);
     } catch (error) {
       onError(error instanceof Error ? error.message : 'Reaction got lost in the mail.');
     } finally {
       setSending(false);
+    }
+  };
+
+  const shareOpening = async () => {
+    if (sharing) return;
+    setSharing(true);
+    try {
+      await client.shareWall(gift.id);
+      setShared(true);
+    } catch (error) {
+      onError(error instanceof Error ? error.message : 'The pin slipped off the wall.');
+    } finally {
+      setSharing(false);
+    }
+  };
+
+  const removeShare = async () => {
+    if (sharing) return;
+    setSharing(true);
+    try {
+      await client.removeWall(gift.id);
+      setShared(false);
+    } catch (error) {
+      onError(error instanceof Error ? error.message : 'Couldn’t take that off the wall.');
+    } finally {
+      setSharing(false);
     }
   };
 
@@ -146,6 +172,7 @@ export function HomeScreen({ state, onCraft, onReported, onSeeShelf, onError }: 
             box={gift.box}
             wrap={gift.wrap}
             ribbon={gift.ribbon}
+            materialId={gift.materialId}
             size={120}
             phase={3}
           />
@@ -176,15 +203,49 @@ export function HomeScreen({ state, onCraft, onReported, onSeeShelf, onError }: 
       {/* ---- react ---- */}
       <section className="card card-tilt-r">
         {reacted ? (
-          <div className="sent-banner">
-            <span style={{ fontSize: 22 }}>
-              {REACTIONS.find((r) => r.id === reacted)?.emoji ?? '💛'}
-            </span>
-            <span>
-              Your thanks is on its way to{' '}
-              {gift.fromPostOffice ? 'the Post Office' : `u/${gift.senderName}`}. ✈️
-            </span>
-          </div>
+          <>
+            <div className="sent-banner">
+              <span style={{ fontSize: 22 }}>
+                {REACTIONS.find((r) => r.id === reacted)?.emoji ?? '💛'}
+              </span>
+              <span>
+                Your thanks is on its way to{' '}
+                {gift.fromPostOffice ? 'the Post Office' : `u/${gift.senderName}`}. ✈️
+              </span>
+            </div>
+            {gift.wallAllowed && (
+              <div className="share-moment-card">
+                {shared ? (
+                  <>
+                    <span>📌 Shared publicly on the Gratitude Wall and game-post thread.</span>
+                    <button
+                      type="button"
+                      className="linklike"
+                      disabled={sharing}
+                      onClick={() => void removeShare()}
+                    >
+                      remove my share
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <span>
+                      Want to celebrate this publicly? Your username, reaction, and thank-you
+                      note will appear on the Wall and in the game-post thread.
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-quiet"
+                      disabled={sharing}
+                      onClick={() => void shareOpening()}
+                    >
+                      {sharing ? 'Pinning…' : 'Share this opening'}
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </>
         ) : (
           <>
             <h2 className="h-display h-md t-center">Someone made that for you.</h2>
@@ -223,14 +284,6 @@ export function HomeScreen({ state, onCraft, onReported, onSeeShelf, onError }: 
                   }}
                 />
                 {filterMsg && <p className="filter-msg">{filterMsg}</p>}
-                <label className="toggle-row">
-                  <input
-                    type="checkbox"
-                    checked={shareToWall}
-                    onChange={(e) => setShareToWall(e.target.checked)}
-                  />
-                  Share this open on the Gratitude Wall
-                </label>
                 <div style={{ marginTop: 14 }}>
                   <button
                     type="button"
@@ -257,7 +310,14 @@ export function HomeScreen({ state, onCraft, onReported, onSeeShelf, onError }: 
                 Today’s parcel is in the mail. Streak: 🔥 {state.profile.streak} — come back
                 tomorrow for what lands next.
                 <br />
-                <span className="t-faint">Doormats refill at midnight UTC (5&thinsp;pm Pacific).</span>
+                <span className="t-faint">
+                  Doormats refill at{' '}
+                  {new Intl.DateTimeFormat(undefined, {
+                    hour: 'numeric',
+                    minute: '2-digit',
+                  }).format(new Date(new Date().setUTCHours(24, 0, 0, 0)))}{' '}
+                  your time.
+                </span>
               </span>
             </div>
           )}

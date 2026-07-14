@@ -47,7 +47,7 @@ on Devvit Redis — queues are sorted sets scored by enqueue time.
 | Key | Type | Holds |
 | --- | --- | --- |
 | `user:{userId}` | hash | streak, lastSendDate, sentCount, strikes, sendsToday:{date}, notifOptIn, penpalBadge |
-| `gift:{giftId}` | hash | senderId, senderName, box/wrap/ribbon/trinket, doodle (RLE), note, day, createdAt, status, allowWall, replyToGiftId |
+| `gift:{giftId}` | hash | sender identity, box/wrap/ribbon, gathered-material seal, trinket, doodle, note, day, status, wall consent, reply routing |
 | `queue:global` | zset | giftIds awaiting delivery, score = enqueue ms |
 | `queue:direct:{userId}` | zset | pen-pal gifts addressed to a specific user (drained before global) |
 | `doormat:{userId}` | hash | giftId, date, opened — today's incoming parcel |
@@ -98,10 +98,10 @@ deliveries per player per day, tracked in `deliveries:{userId}:{date}`):
 
 ## Server surface
 
-Player (`/api`): `GET /state`, `POST /open`, `POST /react`, `POST /gather`,
-`POST /send`, `POST /report`, `GET /wall`, `GET /shelf`, `POST /notifications` (opt
-in/out). Every handler revalidates input server-side (the filter, catalog ids, doodle
-size, daily caps) — the client is untrusted.
+Player (`/api`): state/open/react/gather/send/report, wall share/remove/report, shelf,
+notification opt-in/out, and self-service data deletion. Public sharing is deliberately
+separate from reacting. Every handler revalidates input server-side (filter, catalog
+ids, gathered seals, doodle size, daily caps) — the client is untrusted.
 
 Internal: `POST /internal/menu/post-create`, `POST /internal/menu/restock`,
 `POST /internal/menu/toggle-daily`, `POST /internal/scheduler/daily`,

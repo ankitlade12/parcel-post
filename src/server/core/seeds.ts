@@ -217,6 +217,7 @@ export function buildSeedGift(day: DateKey, n: number, now: number): GiftRecord 
     box: combo.box,
     wrap: combo.wrap,
     ribbon: combo.ribbon,
+    materialId: pick(rotation.materials, rng).id,
     trinketId: withTrinket ? pick(SEED_TRINKETS, rng) : '',
     doodle,
     note,
@@ -229,6 +230,7 @@ export function buildSeedGift(day: DateKey, n: number, now: number): GiftRecord 
     receiverName: '',
     openedAt: 0,
     replyToGiftId: '',
+    directToUserId: '',
     chainLen: 0,
     replied: false,
   };

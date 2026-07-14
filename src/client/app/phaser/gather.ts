@@ -1,4 +1,4 @@
-/** The Gather meadow — a 45-second Phaser scene. Today's materials drift down with a
+/** The Gather meadow — a fast 24-second Phaser scene. Today's materials drift down with a
  * leaf-like sway; tap to catch. Rarely, a golden trinket falls. All textures are
  * generated at runtime (no assets), motion is hand-rolled (no physics plugin), and
  * the juice comes from tweens, parallax, wind gusts, synthesized sound, floating
@@ -10,10 +10,9 @@ import Phaser from 'phaser';
 import { MATERIAL_BY_ID } from '../../../shared/catalog';
 import type { GatherResult } from '../screens/GatherScreen';
 
-const ROUND_MS = 45_000;
-const SPAWN_START_MS = 640;
-const SPAWN_END_MS = 400;
-const TRINKET_DROPS = 3;
+const ROUND_MS = 24_000;
+const SPAWN_START_MS = 560;
+const SPAWN_END_MS = 330;
 const COMBO_WINDOW_MS = 1400;
 const GUST_MS = 1100;
 
@@ -136,6 +135,8 @@ class GatherScene extends Phaser.Scene {
   private drifters: Drifter[] = [];
   private hud!: Phaser.GameObjects.Text;
   private timerBar!: Phaser.GameObjects.Rectangle;
+  private countdown!: Phaser.GameObjects.Text;
+  private basket!: Phaser.GameObjects.Image;
   private trinketCaught = false;
   private gustUntil = 0;
   private gustDir = 1;
@@ -167,6 +168,10 @@ class GatherScene extends Phaser.Scene {
     this.makeTextures();
     this.makeWeather();
     this.makeParallax();
+    this.basket = this.add
+      .image(this.scale.width / 2, this.scale.height - 32, 'basket')
+      .setDepth(7)
+      .setAlpha(0.94);
 
     this.hud = this.add
       .text(12, 10, '', {
@@ -180,6 +185,15 @@ class GatherScene extends Phaser.Scene {
     this.timerBar = this.add
       .rectangle(0, 0, this.scale.width, 5, 0xe2a53f)
       .setOrigin(0, 0)
+      .setDepth(10);
+    this.countdown = this.add
+      .text(this.scale.width / 2, 10, '24s', {
+        fontFamily: '-apple-system, BlinkMacSystemFont, sans-serif',
+        fontSize: '15px',
+        color: '#38502e',
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5, 0)
       .setDepth(10);
     this.tweens.add({
       targets: this.timerBar,
@@ -208,8 +222,9 @@ class GatherScene extends Phaser.Scene {
     };
     scheduleGust();
 
-    for (let i = 0; i < TRINKET_DROPS; i++) {
-      const at = ROUND_MS * (0.22 + i * 0.27) + Math.random() * 3000;
+    const trinketDrops = this.festival ? 4 : 2;
+    for (let i = 0; i < trinketDrops; i++) {
+      const at = ROUND_MS * (0.28 + i * (this.festival ? 0.17 : 0.38)) + Math.random() * 900;
       this.time.delayedCall(at, () => this.spawnTrinket());
     }
 
@@ -221,6 +236,8 @@ class GatherScene extends Phaser.Scene {
     const h = this.scale.height;
     const w = this.scale.width;
     const gusting = this.time.now < this.gustUntil;
+    const remaining = Math.max(0, Math.ceil((ROUND_MS - (this.time.now - this.startedAt)) / 1000));
+    this.countdown?.setText(`${remaining}s`);
 
     for (const sprite of this.fallers) {
       if (!sprite.active || sprite.caught) continue;
@@ -250,13 +267,39 @@ class GatherScene extends Phaser.Scene {
         MATERIAL_BY_ID.get(id)?.color ?? '#b08968'
       ).color;
       const g = this.add.graphics();
-      g.fillStyle(0x000000, 0.14);
-      g.fillCircle(19, 21, 15);
+      const shape = [...id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 6;
+      g.fillStyle(0x000000, 0.13);
+      g.fillEllipse(21, 24, 29, 18);
       g.fillStyle(color, 1);
-      g.fillCircle(18, 18, 15);
-      g.fillStyle(0xffffff, 0.35);
-      g.fillCircle(13, 12, 5);
-      g.generateTexture(`mat-${id}`, 38, 40);
+      if (shape === 0) {
+        g.fillEllipse(20, 20, 18, 34);
+        g.lineStyle(2, 0xffffff, 0.42);
+        g.lineBetween(20, 7, 20, 33);
+      } else if (shape === 1) {
+        g.fillTriangle(20, 3, 7, 23, 33, 23);
+        g.fillCircle(20, 23, 12);
+      } else if (shape === 2) {
+        g.fillRoundedRect(5, 11, 30, 20, 7);
+        g.lineStyle(3, 0xffffff, 0.35);
+        g.lineBetween(10, 28, 29, 12);
+      } else if (shape === 3) {
+        for (let i = 0; i < 6; i++) {
+          const angle = (i / 6) * Math.PI * 2;
+          g.fillCircle(20 + Math.cos(angle) * 9, 20 + Math.sin(angle) * 9, 7);
+        }
+        g.fillStyle(0xffffff, 0.55);
+        g.fillCircle(20, 20, 5);
+      } else if (shape === 4) {
+        g.fillRoundedRect(6, 8, 28, 27, 11);
+        g.lineStyle(2, 0xffffff, 0.32);
+        g.strokeCircle(20, 21, 8);
+      } else {
+        g.fillCircle(20, 20, 15);
+        g.fillStyle(0xffffff, 0.32);
+        g.fillCircle(15, 14, 5);
+        g.fillCircle(25, 25, 3);
+      }
+      g.generateTexture(`mat-${id}`, 40, 42);
       g.destroy();
     }
 
@@ -297,6 +340,16 @@ class GatherScene extends Phaser.Scene {
     streak.fillRect(0, 0, 26, 3);
     streak.generateTexture('wind-streak', 26, 3);
     streak.destroy();
+
+    const basket = this.add.graphics();
+    basket.fillStyle(0x7f5539, 0.95);
+    basket.fillRoundedRect(2, 9, 86, 30, 8);
+    basket.fillStyle(0xb08968, 1);
+    basket.fillRoundedRect(0, 5, 90, 10, 5);
+    basket.lineStyle(2, 0xe8dcc8, 0.52);
+    for (let x = 14; x < 84; x += 15) basket.lineBetween(x, 14, x - 5, 37);
+    basket.generateTexture('basket', 90, 42);
+    basket.destroy();
   }
 
   /** The meadow wears today's weather: a sky wash and drifting ambient motes tinted
@@ -438,7 +491,7 @@ class GatherScene extends Phaser.Scene {
     });
   }
 
-  private catchSprite(sprite: FallingSprite): void {
+  private catchSprite(sprite: FallingSprite, allowSweep = true): void {
     if (this.over || sprite.caught || !sprite.active) return;
     sprite.caught = true;
     sprite.disableInteractive();
@@ -461,13 +514,23 @@ class GatherScene extends Phaser.Scene {
     this.updateHud();
 
     this.burst(sprite.x, sprite.y, sprite.isTrinket ? 0xf2cc8f : 0xffffff);
+    if (this.basket) {
+      this.tweens.add({
+        targets: this.basket,
+        angle: { from: -2, to: 2 },
+        scale: { from: 1.05, to: 1 },
+        duration: 160,
+        yoyo: true,
+      });
+    }
     this.tweens.add({
       targets: sprite,
-      scale: 1.5,
+      x: this.basket?.x ?? sprite.x,
+      y: this.basket?.y ?? sprite.y,
+      scale: 0.55,
       alpha: 0,
-      y: sprite.y - 26,
-      duration: 240,
-      ease: 'Back.easeOut',
+      duration: 300,
+      ease: 'Cubic.easeIn',
       onComplete: () => sprite.destroy(),
     });
 
@@ -490,6 +553,59 @@ class GatherScene extends Phaser.Scene {
         onComplete: () => pop.destroy(),
       });
     }
+    if (allowSweep && this.combo > 0 && this.combo % 5 === 0) {
+      this.postalSweep(sprite.x, sprite.y);
+    }
+  }
+
+  /** Every fifth quick catch creates a postal sweep: a visible Phaser spatial pulse
+   * bends the three nearest materials into the basket. It rewards route planning
+   * rather than pure tapping and makes the combo system change the playfield. */
+  private postalSweep(x: number, y: number): void {
+    const nearby = this.fallers
+      .filter((candidate) => candidate.active && !candidate.caught && !candidate.isTrinket)
+      .map((candidate) => ({
+        candidate,
+        distance: Phaser.Math.Distance.Between(x, y, candidate.x, candidate.y),
+      }))
+      .filter(({ distance }) => distance <= 170)
+      .sort((a, b) => a.distance - b.distance)
+      .slice(0, 3);
+    if (nearby.length === 0) return;
+
+    this.sfx.whoosh();
+    this.cameras.main.flash(120, 249, 237, 210, false);
+    const pulse = this.add
+      .circle(x, y, 22, 0xf2cc8f, 0.22)
+      .setStrokeStyle(3, 0xe2a53f, 0.8)
+      .setDepth(6);
+    this.tweens.add({
+      targets: pulse,
+      scale: 7,
+      alpha: 0,
+      duration: 430,
+      ease: 'Cubic.easeOut',
+      onComplete: () => pulse.destroy(),
+    });
+    const label = this.add
+      .text(x, y - 50, 'POSTAL SWEEP!', {
+        fontFamily: '-apple-system, BlinkMacSystemFont, sans-serif',
+        fontSize: '15px',
+        color: '#7f5539',
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5)
+      .setDepth(8);
+    this.tweens.add({
+      targets: label,
+      y: label.y - 28,
+      alpha: 0,
+      duration: 650,
+      onComplete: () => label.destroy(),
+    });
+    nearby.forEach(({ candidate }, index) => {
+      this.time.delayedCall(index * 70, () => this.catchSprite(candidate, false));
+    });
   }
 
   private burst(x: number, y: number, tint: number): void {
@@ -542,7 +658,7 @@ class GatherScene extends Phaser.Scene {
     this.tweens.add({ targets: done, alpha: 1, scale: { from: 0.8, to: 1 }, duration: 350 });
 
     this.time.delayedCall(900, () => {
-      this.onDone({ caught: this.counts, score });
+      this.onDone({ caught: this.counts, score, trinketCaught: this.trinketCaught });
     });
   }
 }

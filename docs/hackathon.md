@@ -27,12 +27,13 @@ here — flagged with ⚠️.
 - [ ] Demo links — public subreddit (**r/PlayParcel — create at reddit.com/subreddits/create, then install the app there**) and the pinned hub post
 - [x] Devpost text description — final draft ready to paste in [submission.md](submission.md)
 - [ ] Demo video — **< 1 min**, YouTube; shot list + narration in [submission.md](submission.md)
-- [x] `README.md` in repo root — how to play + 8 real app screenshots (docs/screenshots/)
+- [ ] `README.md` screenshots — recapture Gather and Craft from v0.6 so Postal Sweep
+  and the gathered-material postage seal are visible (the current real shots predate them)
 - [ ] Everything shown in the video works in the live post (verify on r/PlayParcel, logged out, desktop + phone)
 - [ ] Optional: developer feedback survey — 5 concrete entries already logged in [feedback-notes.md](feedback-notes.md)
 - [ ] Optional: be visibly helpful in the Devvit Discord (Helper Award is nominated, not self-submitted)
 
-Dev-side status: playtest live on r/parcel_post_dev2 · 59 automated tests incl. a
+Dev-side status: playtest live on r/parcel_post_dev2 · 62 automated tests incl. a
 multi-user multi-day E2E suite · CI green.
 
 ## Video script (48 seconds)
@@ -52,8 +53,9 @@ multi-user multi-day E2E suite · CI green.
    first-session double delivery.
 3. **Phaser**: the Gather minigame — procedural textures, physics-y drift, particles,
    combo system, in a lazy-loaded Phaser 4 scene.
-4. **User contributions**: every payload is user-made (doodle, note, wrapping choices);
-   the Gratitude Wall is a UGC showcase.
+4. **User contributions**: every payload is user-made (doodle, note, wrapping choices,
+   and a gathered-material postage seal); the consented, removable Gratitude Wall is a
+   UGC showcase.
 
 ## Calendar (July 3 → 15)
 

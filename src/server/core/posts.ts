@@ -1,5 +1,5 @@
 import { context, reddit, redis } from '@devvit/web/server';
-import type { T3 } from '@devvit/web/shared';
+import type { T1, T3 } from '@devvit/web/shared';
 import type { DateKey } from '../../shared/dates';
 import { rotationFor } from '../../shared/rotation';
 import { POST_OFFICE_NAME } from '../../shared/types';
@@ -78,16 +78,29 @@ export async function commentGiftOpened(
   reactionLabel: string,
   note: string | undefined,
   receiverName: string
-): Promise<void> {
+): Promise<string | undefined> {
   try {
     const hubPostId = await redis.hGet(keys.config, 'hubPostId');
-    if (!hubPostId) return;
+    if (!hubPostId) return undefined;
     const from = fromPostOffice ? POST_OFFICE_NAME : `u/${senderName}`;
     const quote = note ? ` — “${note.slice(0, 140)}”` : '';
     const text = `🎁 u/${receiverName} opened a parcel from ${from}: ${reactionEmoji} *${reactionLabel}*${quote}`;
-    await reddit.submitComment({ id: hubPostId as T3, text });
+    const comment = await reddit.submitComment({ id: hubPostId as T3, text });
+    return comment.id;
   } catch (error) {
     console.error('gratitude comment failed (non-fatal):', error);
+    return undefined;
+  }
+}
+
+/** Remove the mirrored Reddit comment when its in-app share is deleted or reported. */
+export async function removeGiftOpenedComment(commentId: string | undefined): Promise<void> {
+  if (!commentId) return;
+  try {
+    const comment = await reddit.getCommentById(commentId as T1);
+    await comment.delete();
+  } catch (error) {
+    console.error('gratitude comment removal failed (non-fatal):', error);
   }
 }
 

@@ -1,7 +1,7 @@
 /** The Gratitude Wall — the public heart of the game and the UGC showcase. */
 
 import { useEffect, useState } from 'react';
-import { REACTION_BY_ID } from '../../../shared/catalog';
+import { MATERIAL_BY_ID, REACTION_BY_ID } from '../../../shared/catalog';
 import { agoPhrase } from '../../../shared/dates';
 import { nextMilestoneAfter } from '../../../shared/milestones';
 import type { WallResponse } from '../../../shared/types';
@@ -16,6 +16,7 @@ const showName = (name: string): string =>
 export function WallScreen({ onError }: { onError: (message: string) => void }) {
   const [data, setData] = useState<WallResponse | null>(null);
   const [failed, setFailed] = useState(false);
+  const [busyGiftId, setBusyGiftId] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -51,6 +52,37 @@ export function WallScreen({ onError }: { onError: (message: string) => void }) 
     );
   }
 
+  const removeEntry = async (giftId: string) => {
+    if (busyGiftId) return;
+    setBusyGiftId(giftId);
+    try {
+      await client.removeWall(giftId);
+      setData((current) =>
+        current ? { ...current, entries: current.entries.filter((entry) => entry.id !== giftId) } : current
+      );
+    } catch (error) {
+      onError(error instanceof Error ? error.message : 'Couldn’t remove that wall entry.');
+    } finally {
+      setBusyGiftId(null);
+    }
+  };
+
+  const reportEntry = async (giftId: string) => {
+    if (busyGiftId) return;
+    if (!window.confirm('Report and hide this wall entry?')) return;
+    setBusyGiftId(giftId);
+    try {
+      await client.reportWall(giftId, 'inappropriate');
+      setData((current) =>
+        current ? { ...current, entries: current.entries.filter((entry) => entry.id !== giftId) } : current
+      );
+    } catch (error) {
+      onError(error instanceof Error ? error.message : 'Couldn’t report that wall entry.');
+    } finally {
+      setBusyGiftId(null);
+    }
+  };
+
   return (
     <>
       <h1 className="h-display h-lg">The Gratitude Wall</h1>
@@ -79,11 +111,22 @@ export function WallScreen({ onError }: { onError: (message: string) => void }) 
               {entry.doodle ? (
                 <DoodleView encoded={entry.doodle} px={3} />
               ) : (
-                <ParcelBox box={entry.box} wrap={entry.wrap} ribbon={entry.ribbon} size={64} />
+                <ParcelBox
+                  box={entry.box}
+                  wrap={entry.wrap}
+                  ribbon={entry.ribbon}
+                  materialId={entry.materialId}
+                  size={64}
+                />
               )}
               <span className="wall-re">
                 {REACTION_BY_ID.get(entry.reaction)?.emoji ?? '💛'}
               </span>
+              {entry.materialId && (
+                <span className="wall-seal" title="gathered postage seal">
+                  {MATERIAL_BY_ID.get(entry.materialId)?.emoji} handmade postage
+                </span>
+              )}
               {entry.noteSnippet && <p className="wall-snippet">“{entry.noteSnippet}”</p>}
               <p className="wall-names">
                 {showName(entry.receiverName)}
@@ -92,6 +135,20 @@ export function WallScreen({ onError }: { onError: (message: string) => void }) 
                 <br />
                 <span className="t-faint">{agoPhrase(entry.at, Date.now())}</span>
               </p>
+              <button
+                type="button"
+                className="wall-action"
+                disabled={busyGiftId === entry.id}
+                onClick={() =>
+                  entry.senderName === data.viewerName || entry.receiverName === data.viewerName
+                    ? void removeEntry(entry.id)
+                    : void reportEntry(entry.id)
+                }
+              >
+                {entry.senderName === data.viewerName || entry.receiverName === data.viewerName
+                  ? 'remove my share'
+                  : 'report'}
+              </button>
             </div>
           ))}
         </div>

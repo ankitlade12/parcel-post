@@ -4,7 +4,13 @@
  * `phase` drives the unwrap animation via CSS classes. */
 
 import type { CSSProperties } from 'react';
-import { BOX_BY_ID, RIBBON_BY_ID, TRINKET_BY_ID, WRAP_BY_ID } from '../../../shared/catalog';
+import {
+  BOX_BY_ID,
+  MATERIAL_BY_ID,
+  RIBBON_BY_ID,
+  TRINKET_BY_ID,
+  WRAP_BY_ID,
+} from '../../../shared/catalog';
 
 export type UnwrapPhase = 0 | 1 | 2 | 3;
 
@@ -12,6 +18,7 @@ type Props = {
   box: string;
   wrap: string;
   ribbon: string;
+  materialId?: string | undefined;
   trinketId?: string | undefined;
   size?: number;
   phase?: UnwrapPhase;
@@ -25,6 +32,7 @@ export function ParcelBox({
   box,
   wrap,
   ribbon,
+  materialId,
   trinketId,
   size = 120,
   phase = 0,
@@ -35,6 +43,7 @@ export function ParcelBox({
   const wrapDef = WRAP_BY_ID.get(wrap);
   const ribbonDef = RIBBON_BY_ID.get(ribbon);
   const trinket = trinketId ? TRINKET_BY_ID.get(trinketId) : undefined;
+  const material = materialId ? MATERIAL_BY_ID.get(materialId) : undefined;
 
   const style = {
     '--pb-size': `${size}px`,
@@ -62,11 +71,13 @@ export function ParcelBox({
         <span className="bk" />
         <span className="br" />
       </div>
+      {phase === 0 && (postmarkDay !== undefined || material) && (
+        <div className="pbox-stamp" aria-hidden="true">
+          <span>{material?.emoji ?? '♥'}</span>
+        </div>
+      )}
       {postmarkDay !== undefined && phase === 0 && (
         <>
-          <div className="pbox-stamp" aria-hidden="true">
-            <span>♥</span>
-          </div>
           <div className="pbox-postmark" aria-hidden="true">
             PARCEL
             <br />

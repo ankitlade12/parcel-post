@@ -8,13 +8,14 @@ import {
   TRINKETS,
   TRINKET_BY_ID,
 } from '../../shared/catalog';
-import { dateKeyOf } from '../../shared/dates';
+import { addDays, dateKeyOf, type DateKey } from '../../shared/dates';
 import { checkNote } from '../../shared/filter';
 import { rngFor, pickWeighted } from '../../shared/rng';
 import { rotationFor } from '../../shared/rotation';
 import { advanceStreak } from '../../shared/streak';
 import type {
   ApiError,
+  DeleteDataResponse,
   GatherHaul,
   GatherRequest,
   GatherResponse,
@@ -24,12 +25,18 @@ import type {
   OpenResponse,
   ReactRequest,
   ReactResponse,
+  RemoveWallRequest,
+  RemoveWallResponse,
+  ReportWallRequest,
+  ReportWallResponse,
   ReportRequest,
   ReportResponse,
   SendRequest,
   SendResponse,
   SentParcelSummary,
   ShelfResponse,
+  ShareWallRequest,
+  ShareWallResponse,
   StateResponse,
   WallResponse,
 } from '../../shared/types';
@@ -54,9 +61,9 @@ import {
   toWrappedParcel,
 } from '../core/matching';
 import { notifyReaction, setNotificationOptIn } from '../core/notify';
-import { commentGiftOpened } from '../core/posts';
+import { commentGiftOpened, removeGiftOpenedComment } from '../core/posts';
 import { sweepStaleMail } from '../core/stale';
-import { getStreetInfo, isFestival, maybeScheduleFestival } from '../core/street';
+import { getStreetInfo, maybeScheduleFestival } from '../core/street';
 import {
   accountAgeMs,
   loadUser,
@@ -155,10 +162,12 @@ api.get('/state', async (c) => {
   const gift = await loadGift(doormat.giftId);
   if (!gift) return c.json(err('internal', 'The doormat lost its parcel. Refresh?'), 500);
 
-  const [todayNumber, giftDayNumber, street] = await Promise.all([
+  const [todayNumber, giftDayNumber, street, accountAge, sharedRaw] = await Promise.all([
     dayNumberFor(today, today),
     dayNumberFor(gift.day, today),
     getStreetInfo(today),
+    accountAgeMs(userId, now),
+    redis.hGet(keys.reaction(gift.id), 'sharedToWall'),
   ]);
   const recap = await visitRecap(userId, now, street.totalSent);
 
@@ -193,6 +202,7 @@ api.get('/state', async (c) => {
       opened: doormat.opened,
       ...(doormat.opened ? { gift: toOpenedGift(gift, userId, giftDayNumber) } : {}),
       ...(doormat.reactedWith ? { reactedWith: doormat.reactedWith } : {}),
+      ...(sharedRaw === '1' ? { sharedToWall: true } : {}),
     },
     gathered,
     hasPlayedGatherBefore: playedBefore === '1',
@@ -200,6 +210,7 @@ api.get('/state', async (c) => {
     sendsRemaining: Math.max(0, SENDS_PER_DAY - sends),
     firstSession: user.isNew,
     bonusParcelWaiting,
+    ugcAllowed: accountAge >= 24 * 60 * 60 * 1000,
   };
   return c.json(response);
 });
@@ -256,7 +267,7 @@ api.post('/react', async (c) => {
     return c.json(err('bad-request', 'Open the parcel before reacting.'), 400);
   }
   if (doormat.reactedWith) {
-    const already: ReactResponse = { ok: true, sharedToWall: false };
+    const already: ReactResponse = { ok: true };
     return c.json(already);
   }
 
@@ -275,6 +286,7 @@ api.post('/react', async (c) => {
     note: note ?? '',
     reactorName: s.username,
     at: String(s.now),
+    sharedToWall: '0',
   });
   await redis.hSet(keys.doormat(s.userId), { reactedWith: reaction.id });
   if (gift.senderId) {
@@ -284,23 +296,121 @@ api.post('/react', async (c) => {
     });
   }
 
-  let sharedToWall = false;
-  if (body.shareToWall && gift.allowWall) {
-    await addWallEntry(gift, reaction.id, note, s.username, s.now);
-    await commentGiftOpened(
-      gift.senderName,
-      gift.senderId === '',
-      reaction.emoji,
-      reaction.label,
-      note,
-      s.username
-    );
-    sharedToWall = true;
-  }
   await notifyReaction(gift.senderId, reaction.label, s.username);
 
-  const response: ReactResponse = { ok: true, sharedToWall };
+  const response: ReactResponse = { ok: true };
   return c.json(response);
+});
+
+/** Public sharing is deliberately separate from reacting. It publishes the opening
+ * to the in-app wall and mirrors it to the hub post only after an explicit action. */
+api.post('/wall/share', async (c) => {
+  const s = await session();
+  if (!s) return c.json(err('unauthenticated', 'Log in first.'), 401);
+  const body = await c.req.json<ShareWallRequest>().catch(() => null);
+  if (!body?.giftId) return c.json(err('bad-request', 'Missing giftId.'), 400);
+
+  const doormat = await loadDoormat(s.userId);
+  if (!doormat || doormat.giftId !== body.giftId || !doormat.reactedWith) {
+    return c.json(err('bad-request', 'React before sharing this opening.'), 400);
+  }
+  const gift = await loadGift(body.giftId);
+  if (!gift) return c.json(err('not-found', 'Parcel not found.'), 404);
+  if (!gift.allowWall) {
+    return c.json(err('bad-request', 'The sender kept this parcel off the public wall.'), 400);
+  }
+  const reactionRaw = await redis.hGetAll(keys.reaction(gift.id));
+  if (!reactionRaw?.emoji) return c.json(err('bad-request', 'Reaction not found.'), 400);
+  if (reactionRaw.sharedToWall === '1') {
+    return c.json({ ok: true, sharedToWall: true } satisfies ShareWallResponse);
+  }
+  const reaction = REACTION_BY_ID.get(reactionRaw.emoji);
+  if (!reaction) return c.json(err('bad-request', 'Unknown reaction.'), 400);
+
+  const note = reactionRaw.note || undefined;
+  await addWallEntry(gift, reaction.id, note, s.username, s.now);
+  const commentId = await commentGiftOpened(
+    gift.senderName,
+    gift.senderId === '',
+    reaction.emoji,
+    reaction.label,
+    note,
+    s.username
+  );
+  await redis.hSet(keys.reaction(gift.id), {
+    sharedToWall: '1',
+    wallCommentId: commentId ?? '',
+  });
+  return c.json({ ok: true, sharedToWall: true } satisfies ShareWallResponse);
+});
+
+async function removePublishedShare(giftId: string): Promise<void> {
+  const reactionKey = keys.reaction(giftId);
+  const commentId = await redis.hGet(reactionKey, 'wallCommentId');
+  await Promise.all([
+    removeWallEntriesForGift(giftId),
+    removeGiftOpenedComment(commentId),
+  ]);
+  await redis.hSet(reactionKey, { sharedToWall: '0', wallCommentId: '' });
+}
+
+api.post('/wall/remove', async (c) => {
+  const s = await session();
+  if (!s) return c.json(err('unauthenticated', 'Log in first.'), 401);
+  const body = await c.req.json<RemoveWallRequest>().catch(() => null);
+  if (!body?.giftId) return c.json(err('bad-request', 'Missing giftId.'), 400);
+  const gift = await loadGift(body.giftId);
+  if (!gift) return c.json(err('not-found', 'Parcel not found.'), 404);
+  if (gift.senderId !== s.userId && gift.receiverId !== s.userId) {
+    return c.json(err('bad-request', 'Only this parcel’s sender or receiver can remove it.'), 403);
+  }
+  if (gift.senderId === s.userId) {
+    gift.allowWall = false;
+    await saveGift(gift);
+  }
+  await removePublishedShare(gift.id);
+  return c.json({ ok: true } satisfies RemoveWallResponse);
+});
+
+api.post('/wall/report', async (c) => {
+  const s = await session();
+  if (!s) return c.json(err('unauthenticated', 'Log in first.'), 401);
+  const body = await c.req.json<ReportWallRequest>().catch(() => null);
+  if (!body?.giftId || !body.reason) {
+    return c.json(err('bad-request', 'Missing report details.'), 400);
+  }
+  const visible = (await listWall()).some((entry) => entry.id === body.giftId);
+  if (!visible) return c.json(err('not-found', 'That wall entry is no longer visible.'), 404);
+  const gift = await loadGift(body.giftId);
+  if (!gift) return c.json(err('not-found', 'Parcel not found.'), 404);
+  if (gift.senderId === s.userId) {
+    return c.json(err('bad-request', 'Remove your own share instead of reporting it.'), 400);
+  }
+  const reportKey = `wallReport:${gift.id}:${s.userId}`;
+  if (await redis.get(reportKey)) {
+    return c.json({ ok: true } satisfies ReportWallResponse);
+  }
+
+  await redis.set(reportKey, '1');
+  await redis.expire(reportKey, 60 * 60 * 24 * 90);
+  gift.status = 'reported';
+  await saveGift(gift);
+  await removePublishedShare(gift.id);
+  await redis.zAdd(keys.reports, {
+    member: JSON.stringify({
+      giftId: gift.id,
+      senderId: gift.senderId,
+      senderName: gift.senderName,
+      reportedBy: s.username,
+      reason: body.reason,
+      source: 'wall',
+      at: s.now,
+    }),
+    score: s.now,
+  });
+  await redis.hIncrBy(keys.stats, 'reported', 1);
+  if (gift.senderId) await redis.hIncrBy(keys.user(gift.senderId), 'strikes', 1);
+  return c.json({ ok: true } satisfies ReportWallResponse);
 });
 
 api.post('/gather', async (c) => {
@@ -328,18 +438,19 @@ api.post('/gather', async (c) => {
     total += allowed;
   }
 
-  // server-owned trinket roll: deterministic per player+day, better odds for playing
-  // well — and better still on Festival Days
+  // A caught golden object always becomes a collectible. Rarity remains server-owned
+  // and deterministic, but the reward never contradicts what happened on screen.
   const haul: GatherHaul = { materials, skipped: body.skipped === true };
   if (!body.skipped) {
-    const score = Math.max(0, Math.min(1, Number(body.score) || 0));
-    const festivalBonus = (await isFestival(s.today)) ? 0.3 : 0;
     const rng = rngFor(`trinket:${s.userId}:${s.today}`);
-    if (rng() < Math.min(0.95, 0.35 + 0.45 * score + festivalBonus)) {
+    if (body.trinketCaught === true) {
       haul.trinketId = pickWeighted(
         TRINKETS.map((t) => ({ value: t.id, weight: RARITY_WEIGHT[t.rarity] })),
         rng
       );
+      // The shelf is a discovery collection, not a consumable inventory. Sending a
+      // discovered trinket passes a copy of the keepsake without erasing the find.
+      await redis.zAdd(keys.shelf(s.userId), { member: haul.trinketId, score: s.now });
     }
     await redis.set(`gatherPlayed:${s.userId}`, '1');
   }
@@ -349,7 +460,7 @@ api.post('/gather', async (c) => {
     materials: JSON.stringify(haul.materials),
     trinketId: haul.trinketId ?? '',
     skipped: haul.skipped ? '1' : '0',
-    trinketUsed: '',
+    trinketUsed: '0',
   });
   await redis.expire(keys.gather(s.userId, s.today), 60 * 60 * 48);
 
@@ -368,6 +479,10 @@ api.post('/send', async (c) => {
       err('limit-reached', 'The mailbox is full for today — come back tomorrow.'),
       429
     );
+  }
+  const gatheredToday = await loadGatherHaul(s.userId, s.today);
+  if (!gatheredToday) {
+    return c.json(err('bad-request', 'Gather today’s materials before crafting a parcel.'), 400);
   }
 
   const profile = toProfile(s.user);
@@ -398,17 +513,27 @@ api.post('/send', async (c) => {
     delete contents.note;
   }
 
-  // a trinket must actually be in today's haul, unused
+  // The exterior seal is earned in Gather, making the minigame visibly matter at
+  // the craft table and on the receiver's parcel.
+  if (contents.materialId) {
+    if ((gatheredToday.materials[contents.materialId] ?? 0) < 1) {
+      return c.json(err('bad-request', 'Gather that material before using its seal.'), 400);
+    }
+  }
+
+  // A trinket must actually be in today's haul. It is atomically reserved only after
+  // every other request validation succeeds, so a bad pen-pal target cannot consume it.
+  let trinketGatherKey: string | undefined;
   if (contents.trinketId) {
     const gatherKey = keys.gather(s.userId, s.today);
     const [haulTrinket, used] = await Promise.all([
       redis.hGet(gatherKey, 'trinketId'),
       redis.hGet(gatherKey, 'trinketUsed'),
     ]);
-    if (haulTrinket !== contents.trinketId || used === '1') {
+    if (haulTrinket !== contents.trinketId || (parseInt(used ?? '0', 10) || 0) >= 1) {
       return c.json(err('bad-request', 'That trinket is not in today’s basket.'), 400);
     }
-    await redis.hSet(gatherKey, { trinketUsed: '1' });
+    trinketGatherKey = gatherKey;
   }
 
   // pen-pal reply routing
@@ -427,6 +552,25 @@ api.post('/send', async (c) => {
     chainLen = parent.chainLen + 1;
   }
 
+  if (trinketGatherKey) {
+    const prior = await redis.hGet(trinketGatherKey, 'trinketUsed');
+    if (!prior) await redis.hSet(trinketGatherKey, { trinketUsed: '0' });
+    const uses = await redis.hIncrBy(trinketGatherKey, 'trinketUsed', 1);
+    if (uses > 1) {
+      await redis.hIncrBy(trinketGatherKey, 'trinketUsed', -1);
+      return c.json(err('bad-request', 'That trinket is already traveling in another parcel.'), 400);
+    }
+  }
+
+  // Atomic reservation closes the double-click/concurrent-request hole in the daily cap.
+  const reservedSends = await redis.incrBy(keys.sends(s.userId, s.today), 1);
+  if (reservedSends > SENDS_PER_DAY) {
+    await redis.incrBy(keys.sends(s.userId, s.today), -1);
+    if (trinketGatherKey) await redis.hIncrBy(trinketGatherKey, 'trinketUsed', -1);
+    return c.json(err('limit-reached', 'The mailbox is full for today — come back tomorrow.'), 429);
+  }
+  await redis.expire(keys.sends(s.userId, s.today), 60 * 60 * 48);
+
   const rotation = rotationFor(s.today);
   const gift: GiftRecord = {
     id: newGiftId(),
@@ -435,6 +579,7 @@ api.post('/send', async (c) => {
     box: contents.box,
     wrap: contents.wrap,
     ribbon: contents.ribbon,
+    materialId: contents.materialId ?? '',
     trinketId: contents.trinketId ?? '',
     doodle: contents.doodle ?? '',
     note: contents.note ?? '',
@@ -447,6 +592,7 @@ api.post('/send', async (c) => {
     receiverName: '',
     openedAt: 0,
     replyToGiftId: body.replyToGiftId ?? '',
+    directToUserId: directToUserId ?? '',
     chainLen,
     replied: false,
   };
@@ -465,8 +611,6 @@ api.post('/send', async (c) => {
   }
 
   await redis.zAdd(keys.outbox(s.userId), { member: gift.id, score: s.now });
-  await redis.incrBy(keys.sends(s.userId, s.today), 1);
-  await redis.expire(keys.sends(s.userId, s.today), 60 * 60 * 48);
   const streetTotal = await redis.hIncrBy(keys.stats, 'sent', 1);
   await maybeScheduleFestival(streetTotal, s.today);
 
@@ -507,7 +651,7 @@ api.post('/send', async (c) => {
     bestStreak: advanced.bestStreak,
     tier: advanced.tier,
     newUnlocks: advanced.newUnlocks,
-    sendsRemaining: Math.max(0, SENDS_PER_DAY - sends - 1),
+    sendsRemaining: Math.max(0, SENDS_PER_DAY - reservedSends),
     bonusParcel: firstEverSend,
   };
   return c.json(response);
@@ -528,7 +672,7 @@ api.post('/report', async (c) => {
 
   gift.status = 'reported';
   await saveGift(gift);
-  await removeWallEntriesForGift(gift.id);
+  await removePublishedShare(gift.id);
   await redis.zAdd(keys.reports, {
     member: JSON.stringify({
       giftId: gift.id,
@@ -560,6 +704,7 @@ api.get('/wall', async (c) => {
   const response: WallResponse = {
     entries,
     totalGiftsSent: sentRaw ? parseInt(sentRaw, 10) || 0 : 0,
+    viewerName: s.username,
   };
   return c.json(response);
 });
@@ -584,6 +729,7 @@ api.get('/shelf', async (c) => {
         box: gift.box,
         wrap: gift.wrap,
         ribbon: gift.ribbon,
+        ...(gift.materialId ? { materialId: gift.materialId } : {}),
         ...(gift.trinketId ? { trinketId: gift.trinketId } : {}),
         ...(gift.doodle ? { doodle: gift.doodle } : {}),
         ...(gift.note ? { note: gift.note } : {}),
@@ -625,4 +771,132 @@ api.post('/notifications', async (c) => {
   }
   const optIn = await setNotificationOptIn(s.userId, body.optIn);
   return c.json({ ok: true, optIn } satisfies NotificationsResponse);
+});
+
+/** Self-service privacy control. Scrubs authored UGC and identity from parcel records,
+ * removes public mirrors, then deletes the player's local profile and collections. */
+api.post('/data/delete', async (c) => {
+  const s = await session();
+  if (!s) return c.json(err('unauthenticated', 'Log in first.'), 401);
+
+  const [outbox, inbox] = await Promise.all([
+    redis.zRange(keys.outbox(s.userId), 0, -1),
+    redis.zRange(keys.inbox(s.userId), 0, -1),
+  ]);
+  const giftIds = [...new Set([...outbox, ...inbox].map((item) => item.member))];
+  for (const giftId of giftIds) {
+    const gift = await loadGift(giftId);
+    if (!gift) continue;
+    await removePublishedShare(gift.id);
+    if (gift.senderId === s.userId) {
+      if (gift.receiverId) {
+        await redis.hDel(keys.recent(gift.receiverId), [s.userId]);
+      }
+      if (gift.status === 'queued') {
+        await redis.zRem(keys.queueGlobal, [gift.id]);
+        await redis.zRem(keys.reviewQueue, [gift.id]);
+        if (gift.directToUserId) {
+          await redis.zRem(keys.queueDirect(gift.directToUserId), [gift.id]);
+        }
+        gift.status = 'reported';
+      }
+      gift.senderId = 'deleted';
+      gift.senderName = 'deleted redditor';
+      gift.note = '';
+      gift.doodle = '';
+      gift.allowWall = false;
+    }
+    if (gift.directToUserId === s.userId) {
+      gift.directToUserId = '';
+    }
+    if (gift.receiverId === s.userId) {
+      if (gift.senderId && gift.senderId !== s.userId) {
+        const senderKey = keys.user(gift.senderId);
+        const rawLastReaction = await redis.hGet(senderKey, 'lastReactionJson');
+        if (rawLastReaction) {
+          try {
+            const lastReaction = JSON.parse(rawLastReaction) as {
+              emoji?: string;
+              reactorName?: string;
+            };
+            if (lastReaction.reactorName === s.username) {
+              await redis.hSet(senderKey, {
+                lastReactionJson: JSON.stringify({
+                  ...lastReaction,
+                  reactorName: 'deleted redditor',
+                }),
+              });
+            }
+          } catch {
+            // A corrupt recap marker is not personal data we can reliably identify.
+          }
+        }
+      }
+      gift.receiverId = '';
+      gift.receiverName = 'deleted redditor';
+      await redis.del(keys.reaction(gift.id));
+    }
+    await saveGift(gift);
+  }
+
+  // Moderation records must remain useful without retaining a deleted username.
+  const reports = await redis.zRange(keys.reports, 0, -1);
+  for (const report of reports) {
+    try {
+      const value = JSON.parse(report.member) as {
+        senderId?: string;
+        senderName?: string;
+        reportedBy?: string;
+        [key: string]: unknown;
+      };
+      let changed = false;
+      if (value.senderId === s.userId || value.senderName === s.username) {
+        value.senderId = 'deleted';
+        value.senderName = 'deleted redditor';
+        changed = true;
+      }
+      if (value.reportedBy === s.username) {
+        value.reportedBy = 'deleted redditor';
+        changed = true;
+      }
+      if (changed) {
+        await redis.zRem(keys.reports, [report.member]);
+        await redis.zAdd(keys.reports, {
+          member: JSON.stringify(value),
+          score: report.score,
+        });
+      }
+    } catch {
+      // Preserve malformed moderation evidence rather than guessing at its contents.
+    }
+  }
+
+  try {
+    await reddit.setUserFlair({
+      subredditName: context.subredditName,
+      username: s.username,
+      text: '',
+    });
+  } catch (error) {
+    console.error('flair removal failed (non-fatal):', error);
+  }
+
+  const yesterday = addDays(s.today as DateKey, -1);
+  await redis.del(
+    keys.user(s.userId),
+    keys.doormat(s.userId),
+    keys.recent(s.userId),
+    keys.outbox(s.userId),
+    keys.inbox(s.userId),
+    keys.shelf(s.userId),
+    keys.queueDirect(s.userId),
+    keys.gather(s.userId, s.today),
+    keys.gather(s.userId, yesterday),
+    keys.sends(s.userId, s.today),
+    keys.sends(s.userId, yesterday),
+    keys.deliveries(s.userId, s.today),
+    keys.deliveries(s.userId, yesterday),
+    `gatherPlayed:${s.userId}`
+  );
+  return c.json({ ok: true } satisfies DeleteDataResponse);
 });

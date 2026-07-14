@@ -961,6 +961,38 @@ button {
 
 .picker-block { margin-bottom: 20px; }
 
+.material-seal-picker {
+  margin: 0 0 18px;
+  padding: 12px;
+  border: 1.5px dashed var(--kraft);
+  border-radius: var(--r-md);
+  background: rgb(253 249 239 / 70%);
+}
+
+.material-pick {
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+
+.material-pick.is-picked {
+  border-color: var(--honey-deep);
+  background: #fbf0cf;
+  transform: translateY(-2px);
+  box-shadow: 0 2px 0 rgb(181 127 34 / 35%);
+}
+
+.ugc-lock-note {
+  margin: 10px 0 14px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid #d4dfc0;
+  background: #edf2e2;
+  color: var(--sage-deep);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 /* doodle editor */
 .doodle-editor {
   display: flex;
@@ -1146,6 +1178,28 @@ button {
   line-height: 1.4;
 }
 
+.wall-seal {
+  font-size: 10.5px;
+  color: var(--kraft-deep);
+  background: var(--paper-2);
+  border: 1px dashed var(--kraft);
+  border-radius: 999px;
+  padding: 3px 8px;
+}
+
+.wall-action {
+  margin-top: auto;
+  border: 0;
+  background: none;
+  color: var(--ink-faint);
+  font: inherit;
+  font-size: 10px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.wall-action:disabled { opacity: 0.45; }
+
 .shelf-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
@@ -1206,6 +1260,21 @@ button {
 
 .outbox-reaction .big { font-size: 17px; }
 
+.privacy-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  margin: 22px 0 8px;
+  padding: 14px;
+  color: var(--ink-faint);
+  font-size: 11px;
+  text-align: center;
+  border-top: 1px solid #e2d5bf;
+}
+
+.privacy-controls strong { color: var(--ink-soft); }
+
 .badge-penpal {
   display: inline-flex;
   align-items: center;
@@ -1264,6 +1333,28 @@ button {
   padding: 12px 14px;
   font-size: 14px;
   color: var(--sage-deep);
+}
+
+.share-moment-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px dashed #d8c7aa;
+  border-radius: var(--r-md);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.share-moment-card .btn {
+  min-height: 40px;
+  padding: 9px 18px;
+  font-size: 13px;
 }
 
 .bonus-banner {

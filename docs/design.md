@@ -15,11 +15,12 @@ One player, one day:
    confetti. See what a stranger made for you.
 2. **REACT** — pick one of five warm reactions, optionally write a thank-you note.
    The sender gets it.
-3. **GATHER** — a ~45-second Phaser minigame. Today's materials drift down the screen;
-   catch them. Rarely, a trinket falls. Skippable after your first completed run
+3. **GATHER** — a 24-second Phaser minigame. Today's materials drift down the screen;
+   catch them, chaining five for a spatial Postal Sweep. Rarely, a trinket falls; a
+   visible catch always earns it. Skippable after your first completed run
    (skipping yields base materials, no trinket).
-4. **CRAFT** — assemble your gift: box, wrapping, ribbon, an optional trinket, an
-   optional doodle (32×32, fixed palette), an optional short note.
+4. **CRAFT** — turn a gathered material into the parcel's visible postage seal, then
+   assemble the box, wrapping, ribbon, optional trinket, doodle, and note.
 5. **SEND** — the parcel flies into the night sky and joins the global queue. It lands
    on a stranger's doormat.
 
@@ -112,7 +113,8 @@ Third pass (July 3, aimed squarely at the judging rubric's community emphasis �
 - **Pen pals** — after opening, "send one back" routes your next gift to that person
   instead of the queue, once per exchange. Chains of 3+ earn a pen-pal badge.
 - **Gratitude Wall** — a public feed of opened gifts: doodle, wrapping, reaction, and
-  note snippet. Receiver chooses to share; sender consented at craft time (default on).
+  note snippet. Reactions stay private by default. Publishing is a separate explicit
+  action; either participant can remove it and every other viewer can report it.
 - **Post Office** — a seeded pool of handcrafted starter gifts. The doormat is **never**
   empty: first-timers and dry-queue days draw from the Post Office.
 

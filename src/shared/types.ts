@@ -17,6 +17,8 @@ export type GiftContents = {
   box: string;
   wrap: string;
   ribbon: string;
+  /** A gathered material used as the parcel's handmade postage seal. */
+  materialId?: string;
   trinketId?: string;
   /** Encoded with the shared doodle codec. */
   doodle?: string;
@@ -36,6 +38,8 @@ export type OpenedGift = GiftContents & {
   createdAt: number;
   /** True while a reply-back to this sender is still available. */
   canReply: boolean;
+  /** Sender consented to public wall sharing for this parcel. */
+  wallAllowed: boolean;
 };
 
 /** The wrapped parcel on the doormat — contents hidden until opened, but a parcel
@@ -45,6 +49,7 @@ export type WrappedParcel = {
   box: string;
   wrap: string;
   ribbon: string;
+  materialId?: string;
   fromPostOffice: boolean;
   /** Something small and solid is inside (a trinket) — it rattles when shaken. */
   rattles: boolean;
@@ -77,6 +82,7 @@ export type WallEntry = {
   box: string;
   wrap: string;
   ribbon: string;
+  materialId?: string;
   trinketId?: string;
   doodle?: string;
   reaction: string;
@@ -153,6 +159,8 @@ export type StateResponse = {
     gift?: OpenedGift;
     /** Present once reacted. */
     reactedWith?: string;
+    /** The receiver explicitly published this opening to the public wall. */
+    sharedToWall?: boolean;
   };
   /** Today's gather haul, if the minigame was already played/skipped. */
   gathered: GatherHaul | null;
@@ -163,6 +171,8 @@ export type StateResponse = {
   firstSession: boolean;
   /** Set when a bonus same-day parcel was just delivered after the first send. */
   bonusParcelWaiting: boolean;
+  /** Notes and doodles unlock after the Reddit account is 24 hours old. */
+  ugcAllowed: boolean;
 };
 
 export type OpenRequest = { giftId: string };
@@ -172,16 +182,27 @@ export type ReactRequest = {
   giftId: string;
   emoji: string;
   note?: string;
-  shareToWall: boolean;
 };
-export type ReactResponse = { ok: true; sharedToWall: boolean };
+export type ReactResponse = { ok: true };
+
+export type ShareWallRequest = { giftId: string };
+export type ShareWallResponse = { ok: true; sharedToWall: boolean };
+export type RemoveWallRequest = { giftId: string };
+export type RemoveWallResponse = { ok: true };
+export type ReportWallRequest = {
+  giftId: string;
+  reason: 'inappropriate' | 'spam' | 'other';
+};
+export type ReportWallResponse = { ok: true };
 
 export type GatherRequest = {
   /** Raw client-reported catch counts; the server clamps against catalog limits. */
   caught: Record<string, number>;
   skipped: boolean;
-  /** 0–1 performance score from the minigame, feeds the trinket roll. */
+  /** 0–1 performance score from the minigame, used for the result celebration. */
   score: number;
+  /** True only when the golden object was visibly caught in the Phaser scene. */
+  trinketCaught: boolean;
 };
 export type GatherResponse = { haul: GatherHaul };
 
@@ -211,6 +232,7 @@ export type ReportResponse = { ok: true; replacementDelivered: boolean };
 export type WallResponse = {
   entries: WallEntry[];
   totalGiftsSent: number;
+  viewerName: string;
 };
 
 export type ShelfResponse = {
@@ -221,15 +243,20 @@ export type ShelfResponse = {
 
 export type NotificationsRequest = { optIn: boolean };
 export type NotificationsResponse = { ok: true; optIn: boolean };
+export type DeleteDataResponse = { ok: true };
 
 export const api = {
   state: '/api/state',
   open: '/api/open',
   react: '/api/react',
+  shareWall: '/api/wall/share',
+  removeWall: '/api/wall/remove',
+  reportWall: '/api/wall/report',
   gather: '/api/gather',
   send: '/api/send',
   report: '/api/report',
   wall: '/api/wall',
   shelf: '/api/shelf',
   notifications: '/api/notifications',
+  deleteData: '/api/data/delete',
 } as const;

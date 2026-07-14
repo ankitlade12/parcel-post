@@ -20,7 +20,7 @@ import { api } from './routes/api';
 import { scheduler } from './routes/scheduler';
 import { triggers } from './routes/triggers';
 import { enqueueGift } from './core/matching';
-import { newGiftId, saveGift, type GiftRecord } from './core/gifts';
+import { loadGift, newGiftId, saveGift, type GiftRecord } from './core/gifts';
 import { actAs, redis, resetWorld, world } from './testing/platform-mock';
 
 const T0 = Date.parse('2026-07-10T09:00:00Z');
@@ -54,9 +54,14 @@ async function fullLoop(
   await POST<ReactResponse>('/react', {
     giftId,
     emoji: 'loved',
-    shareToWall: opts.share ?? false,
   });
-  await POST<GatherResponse>('/gather', { caught: {}, skipped: true, score: 0 });
+  if (opts.share) await POST('/wall/share', { giftId });
+  await POST<GatherResponse>('/gather', {
+    caught: {},
+    skipped: true,
+    score: 0,
+    trinketCaught: false,
+  });
   const send = (
     await POST<SendResponse>('/send', {
       contents: {
@@ -82,6 +87,7 @@ async function seedGlobalQueue(count: number, now: number): Promise<void> {
       box: 'kraft',
       wrap: 'plain-kraft',
       ribbon: 'twine',
+      materialId: 'pinecone',
       trinketId: '',
       doodle: '',
       note: '',
@@ -94,6 +100,7 @@ async function seedGlobalQueue(count: number, now: number): Promise<void> {
       receiverName: '',
       openedAt: 0,
       replyToGiftId: '',
+      directToUserId: '',
       chainLen: 0,
       replied: false,
     };
@@ -136,27 +143,38 @@ describe('first session', () => {
         giftId: s1.doormat.parcel.giftId,
         emoji: 'loved',
         note: 'this made my morning',
-        shareToWall: true,
       })
     ).body;
     expect(react.ok).toBe(true);
-    expect(react.sharedToWall).toBe(true);
+    const share = await POST<{ ok: true; sharedToWall: boolean }>('/wall/share', {
+      giftId: s1.doormat.parcel.giftId,
+    });
+    expect(share.body.sharedToWall).toBe(true);
 
     const gather = (
       await POST<GatherResponse>('/gather', {
         caught: Object.fromEntries(s1.today.materialIds.map((id) => [id, 99])),
         skipped: false,
         score: 1,
+        trinketCaught: true,
       })
     ).body;
     // clamped against per-material and total caps
     const total = Object.values(gather.haul.materials).reduce((a, b) => a + b, 0);
     expect(total).toBeLessThanOrEqual(40);
     for (const n of Object.values(gather.haul.materials)) expect(n).toBeLessThanOrEqual(15);
+    expect(gather.haul.trinketId).toBeTruthy();
+    const gatheredShelf = (await GET<ShelfResponse>('/shelf')).body;
+    expect(gatheredShelf.trinketIds).toContain(gather.haul.trinketId);
 
     const send = (
       await POST<SendResponse>('/send', {
-        contents: { box: 'kraft', wrap: s1.today.featuredWrapId, ribbon: 'twine' },
+        contents: {
+          box: 'kraft',
+          wrap: s1.today.featuredWrapId,
+          ribbon: 'twine',
+          materialId: s1.today.materialIds[0],
+        },
         allowWall: true,
       })
     ).body;
@@ -215,8 +233,8 @@ describe('stranger exchange', () => {
       giftId: sb.doormat.parcel.giftId,
       emoji: 'touched',
       note: 'it really did help',
-      shareToWall: true,
     });
+    await POST('/wall/share', { giftId: sb.doormat.parcel.giftId });
 
     // push to alice + gratitude comment on the hub post
     expect(world.pushes.some((p) => p.userId === 't2_alice')).toBe(true);
@@ -241,6 +259,72 @@ describe('stranger exchange', () => {
   });
 });
 
+describe('public sharing consent', () => {
+  it('keeps reactions private until separately shared, then removes wall and Reddit mirrors', async () => {
+    await triggers.request('/on-app-install', { method: 'POST' });
+    await fullLoop('t2_alice', 'alice', { note: 'a small hello' });
+
+    actAs('t2_bob', 'bob');
+    const state = (await GET<StateResponse>('/state')).body;
+    const giftId = state.doormat.parcel.giftId;
+    await POST('/open', { giftId });
+    await POST('/react', { giftId, emoji: 'touched', note: 'thank you' });
+    expect((await GET<WallResponse>('/wall')).body.entries.some((e) => e.id === giftId)).toBe(false);
+
+    await POST('/wall/share', { giftId });
+    expect((await GET<WallResponse>('/wall')).body.entries.some((e) => e.id === giftId)).toBe(true);
+    expect((await GET<StateResponse>('/state')).body.doormat.sharedToWall).toBe(true);
+    const mirror = world.submittedComments.find((comment) => comment.text.includes('u/bob'));
+    expect(mirror).toBeTruthy();
+
+    await POST('/wall/remove', { giftId });
+    expect((await GET<WallResponse>('/wall')).body.entries.some((e) => e.id === giftId)).toBe(false);
+    expect(mirror?.deleted).toBe(true);
+  });
+
+  it('lets any viewer report a wall entry and immediately actions it', async () => {
+    await fullLoop('t2_alice', 'alice');
+    actAs('t2_bob', 'bob');
+    const state = (await GET<StateResponse>('/state')).body;
+    const giftId = state.doormat.parcel.giftId;
+    await POST('/open', { giftId });
+    await POST('/react', { giftId, emoji: 'smile' });
+    await POST('/wall/share', { giftId });
+
+    actAs('t2_charlie', 'charlie');
+    const report = await POST<{ ok: true }>('/wall/report', {
+      giftId,
+      reason: 'inappropriate',
+    });
+    expect(report.status).toBe(200);
+    expect((await GET<WallResponse>('/wall')).body.entries.some((e) => e.id === giftId)).toBe(false);
+    expect(await redis.hGet('user:t2_alice', 'strikes')).toBe('1');
+  });
+});
+
+describe('privacy controls', () => {
+  it('scrubs authored UGC and deletes profile history on request', async () => {
+    const loop = await fullLoop('t2_alice', 'alice', { note: 'please erase me later' });
+    actAs('t2_bob', 'bob');
+    await GET<StateResponse>('/state');
+    expect(await redis.hGet('recent:t2_bob', 't2_alice')).toBeTruthy();
+
+    actAs('t2_alice', 'alice');
+    const shelf = (await GET<ShelfResponse>('/shelf')).body;
+    const giftId = shelf.outbox[0]!.giftId;
+    expect((await loadGift(giftId))?.note).toBe('please erase me later');
+
+    const deleted = await POST<{ ok: true }>('/data/delete');
+    expect(deleted.status).toBe(200);
+    expect(await redis.hGetAll('user:t2_alice')).toEqual({});
+    expect((await loadGift(giftId))?.note).toBe('');
+    expect((await loadGift(giftId))?.senderName).toBe('deleted redditor');
+    expect(await redis.hGet('recent:t2_bob', 't2_alice')).toBeUndefined();
+    expect(world.flairs.at(-1)).toEqual({ username: 'alice', text: '' });
+    expect(loop.send.ok).toBe(true);
+  });
+});
+
 describe('pen pals', () => {
   it('routes replies directly and grants the badge three gifts deep', async () => {
     const { send: _ } = await fullLoop('t2_alice', 'alice', { note: 'hello out there' });
@@ -249,7 +333,7 @@ describe('pen pals', () => {
     actAs('t2_bob', 'bob');
     const sb = (await GET<StateResponse>('/state')).body;
     await POST('/open', { giftId: sb.doormat.parcel.giftId });
-    await POST('/react', { giftId: sb.doormat.parcel.giftId, emoji: 'smile', shareToWall: false });
+    await POST('/react', { giftId: sb.doormat.parcel.giftId, emoji: 'smile' });
     await POST('/gather', { caught: {}, skipped: true, score: 0 });
     const reply1 = (
       await POST<SendResponse>('/send', {
@@ -268,7 +352,7 @@ describe('pen pals', () => {
     const openedA = (await POST<OpenResponse>('/open', { giftId: sa.doormat.parcel.giftId })).body;
     expect(openedA.gift.senderName).toBe('bob');
     expect(openedA.gift.canReply).toBe(true);
-    await POST('/react', { giftId: sa.doormat.parcel.giftId, emoji: 'thanks', shareToWall: false });
+    await POST('/react', { giftId: sa.doormat.parcel.giftId, emoji: 'thanks' });
     await POST('/gather', { caught: {}, skipped: true, score: 0 });
     const reply2 = (
       await POST<SendResponse>('/send', {
@@ -382,7 +466,8 @@ describe('abuse rails', () => {
     const sb = (await GET<StateResponse>('/state')).body;
     const reportedId = sb.doormat.parcel.giftId;
     await POST('/open', { giftId: reportedId });
-    await POST('/react', { giftId: reportedId, emoji: 'loved', shareToWall: true });
+    await POST('/react', { giftId: reportedId, emoji: 'loved' });
+    await POST('/wall/share', { giftId: reportedId });
     expect((await GET<WallResponse>('/wall')).body.entries.some((e) => e.id === reportedId)).toBe(
       true
     );
@@ -444,7 +529,7 @@ describe('flow balance', () => {
     const s2 = (await GET<StateResponse>('/state')).body;
     expect(s2.bonusParcelWaiting).toBe(true); // first-send bonus consumed one delivery
     await POST('/open', { giftId: s2.doormat.parcel.giftId });
-    await POST('/react', { giftId: s2.doormat.parcel.giftId, emoji: 'loved', shareToWall: false });
+    await POST('/react', { giftId: s2.doormat.parcel.giftId, emoji: 'loved' });
 
     // already at two deliveries today — the cap holds even with a deep queue
     const s3 = (await GET<StateResponse>('/state')).body;

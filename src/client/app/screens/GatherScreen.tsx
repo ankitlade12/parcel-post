@@ -15,7 +15,11 @@ type Props = {
   onError: (message: string) => void;
 };
 
-export type GatherResult = { caught: Record<string, number>; score: number };
+export type GatherResult = {
+  caught: Record<string, number>;
+  score: number;
+  trinketCaught: boolean;
+};
 
 export function GatherScreen({ materialIds, canSkip, festival, onDone, onError }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -34,6 +38,7 @@ export function GatherScreen({ materialIds, canSkip, festival, onDone, onError }
         caught: result.caught,
         skipped,
         score: result.score,
+        trinketCaught: result.trinketCaught,
       });
       onDone(haul);
     } catch (error) {
@@ -106,7 +111,9 @@ export function GatherScreen({ materialIds, canSkip, festival, onDone, onError }
           </div>
         )}
         {phase === 'playing' && !hintGone && (
-          <p className="gather-overlay-hint">Tap the falling materials</p>
+          <p className="gather-overlay-hint">
+            Tap the falling materials · chain 5 for a Postal Sweep
+          </p>
         )}
         {phase === 'playing' && (
           <button
@@ -125,7 +132,9 @@ export function GatherScreen({ materialIds, canSkip, festival, onDone, onError }
           <button
             type="button"
             className="btn btn-quiet btn-block"
-            onClick={() => void submit({ caught: {}, score: 0 }, true)}
+            onClick={() =>
+              void submit({ caught: {}, score: 0, trinketCaught: false }, true)
+            }
           >
             Skip today (base materials, no trinket)
           </button>

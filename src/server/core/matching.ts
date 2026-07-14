@@ -126,6 +126,7 @@ export function toWrappedParcel(gift: GiftRecord, postmarkDay: number): WrappedP
     box: gift.box,
     wrap: gift.wrap,
     ribbon: gift.ribbon,
+    ...(gift.materialId ? { materialId: gift.materialId } : {}),
     fromPostOffice: gift.senderId === '',
     rattles: gift.trinketId !== '',
     postmarkDay,
